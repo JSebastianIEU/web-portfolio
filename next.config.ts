@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
       // Sin barra final, el router de la réplica pide el payload del home como /boletapp.txt.
       { source: "/boletapp.txt", destination: "/boletapp/index.txt" },
       { source: "/boletapp/:path+", destination: "/boletapp/:path+.html" },
+      // Presentación de tutoría (public/tutoring/session2): HTML estático con rutas absolutas.
+      { source: "/tutoring/session2", destination: "/tutoring/session2/index.html" },
     ];
   },
 };
