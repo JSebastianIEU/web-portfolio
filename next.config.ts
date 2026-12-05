@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { source: "/boletapp/:path+", destination: "/boletapp/:path+.html" },
       // Presentación de tutoría (public/tutoring/session2): HTML estático con rutas absolutas.
       { source: "/tutoring/session2", destination: "/tutoring/session2/index.html" },
+      // Propuesta animada para clubes de Lima (public/propuestas): HTML estático, noindex.
+      { source: "/propuestas/clubes-lima", destination: "/propuestas/clubes-lima.html" },
     ];
   },
 };

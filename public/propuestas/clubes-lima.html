@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propuesta para clubes de Lima</title>
+<meta name="robots" content="noindex, nofollow">
+
+<!-- Tipografía del manual: Bricolage para celebrar, Geist para construir -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   TOKENS
+   Cambiá estas variables y cambia todo el deck.
+   =========================================== */
+:root {
+    --ink: #07090F;            /* fondo de la noche (más profundo que ink-900) */
+    --ink-soft: #0F1217;       /* tinta del manual */
+    --cobalt: #6A4CF5;
+    --cobalt-hot: #A794FF;
+    --gold: #FF7A59;
+    --paper: #F2F4F8;          /* papel claro */
+    --muted: rgba(242,244,248,.62);
+
+    --font-display: 'Bricolage Grotesque', sans-serif;
+    --font-body: 'Geist', sans-serif;
+    --font-mono: 'Geist Mono', monospace;
+
+    --title-size: 148px;
+    --subtitle-size: 40px;
+    --body-size: 30px;
+
+    --slide-pad: 110px 120px;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-normal: 0.7s;
+
+    --stage-bg: #04050a;
+    --slide-bg: var(--ink);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   VIEWPORT BASE (fixed 16:9 stage) — obligatorio
+   =========================================== */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================
+   ATMÓSFERA DE CLUB — haces de luz que barren
+   (mix-blend screen sobre la tinta; cada slide
+   los hereda vía .beams)
+   =========================================== */
+.beams { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.beam {
+    position: absolute;
+    top: -320px;
+    width: 320px;
+    height: 1750px;
+    transform-origin: top center;
+    background: linear-gradient(180deg, rgba(106,76,245,.5), rgba(106,76,245,.1) 55%, transparent 80%);
+    filter: blur(16px);
+    mix-blend-mode: screen;
+}
+.beam.b1 { left: 14%; animation: sweep 9s ease-in-out -2s infinite alternate; }
+.beam.b2 { left: 46%; width: 260px; background: linear-gradient(180deg, rgba(167,148,255,.42), rgba(167,148,255,.1) 55%, transparent 80%); animation: sweep 11s ease-in-out -6s infinite alternate-reverse; }
+.beam.b3 { left: 74%; animation: sweep 8s ease-in-out -4s infinite alternate; }
+.beam.gold { left: 60%; width: 180px; background: linear-gradient(180deg, rgba(255,122,89,.36), rgba(255,122,89,.07) 50%, transparent 78%); animation: sweep 13s ease-in-out -8s infinite alternate-reverse; }
+@keyframes sweep { from { transform: rotate(-15deg); } to { transform: rotate(14deg); } }
+/* Brillo de piso + grano sutil para que la tinta no sea plana */
+.floor { position: absolute; inset: auto 0 0 0; height: 380px; background: radial-gradient(60% 100% at 50% 100%, rgba(106,76,245,.22), transparent 70%); pointer-events: none; }
+.grain { position: absolute; inset: 0; opacity: .45; background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size: 5px 5px; pointer-events: none; }
+
+/* ===========================================
+   SISTEMA DE SLIDE (Noche Cobalto)
+   =========================================== */
+.slide { font-family: var(--font-body); color: var(--paper); }
+.wrap { position: absolute; inset: 0; padding: var(--slide-pad); display: flex; flex-direction: column; }
+
+/* Chrome del slide: kicker arriba, meta abajo */
+.kicker {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    color: var(--cobalt-hot);
+    margin-bottom: 30px;
+}
+.kicker .n { color: var(--gold); }
+.meta {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    color: rgba(242,244,248,.42);
+}
+
+/* Titulares: Bricolage para celebrar (itálica sintetizada = el gesto del wordmark) */
+h1, h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -.02em; }
+h1 { font-size: var(--title-size); line-height: .96; }
+h2 { font-size: 108px; line-height: .98; max-width: 1500px; }
+.hero-it { font-style: italic; }
+.glow { color: var(--gold); text-shadow: 0 0 55px rgba(255,122,89,.45); }
+.cob { color: var(--cobalt-hot); }
+.sub { font-size: var(--subtitle-size); font-weight: 500; color: var(--muted); line-height: 1.4; max-width: 1250px; margin-top: 40px; }
+.sub b, .sub strong { color: var(--paper); font-weight: 700; }
+
+/* Logo real (wordmark + isotipo) */
+.brand-lockup { display: flex; align-items: center; gap: 26px; }
+.brand-lockup svg.word { height: 52px; width: auto; }
+.brand-lockup svg.iso { height: 54px; width: auto; filter: drop-shadow(0 0 26px rgba(255,122,89,.5)); }
+
+/* Cards genéricas del sistema */
+.cards { display: grid; gap: 28px; margin-top: 64px; }
+.cards.c2 { grid-template-columns: 1fr 1fr; }
+.cards.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.cards.c4 { grid-template-columns: repeat(4, 1fr); }
+.card {
+    background: rgba(242,244,248,.04);
+    border: 1px solid rgba(242,244,248,.12);
+    border-radius: 24px;
+    padding: 40px 42px;
+    backdrop-filter: blur(4px);
+}
+.card .big { font-family: var(--font-display); font-weight: 800; font-size: 64px; color: var(--gold); line-height: 1; }
+.card h3 { font-family: var(--font-display); font-weight: 700; font-size: 36px; margin-bottom: 14px; line-height: 1.1; }
+.card p { font-size: 25px; line-height: 1.45; color: var(--muted); }
+.card p b { color: var(--paper); }
+.card.hot { border-color: rgba(255,122,89,.4); background: rgba(255,122,89,.06); }
+.card.blue { border-color: rgba(167,148,255,.4); background: rgba(106,76,245,.1); }
+
+/* Chip / píldora */
+.chip {
+    display: inline-flex; align-items: center; gap: 12px;
+    border: 1.5px solid rgba(255,122,89,.55); color: var(--gold);
+    border-radius: 999px; padding: 12px 26px;
+    font-family: var(--font-mono); font-weight: 500; letter-spacing: .12em;
+    text-transform: uppercase; font-size: 21px; width: max-content;
+}
+.chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 14px var(--gold); animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* ===========================================
+   ANIMACIONES DE ENTRADA (reveal + stagger)
+   Se disparan cuando el slide gana .visible
+   =========================================== */
+.reveal {
+    opacity: 0;
+    transform: translateY(34px);
+    transition: opacity var(--duration-normal) var(--ease-out-expo),
+                transform var(--duration-normal) var(--ease-out-expo);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.slide.visible .reveal.d1 { transition-delay: .12s; }
+.slide.visible .reveal.d2 { transition-delay: .24s; }
+.slide.visible .reveal.d3 { transition-delay: .36s; }
+.slide.visible .reveal.d4 { transition-delay: .48s; }
+.slide.visible .reveal.d5 { transition-delay: .6s; }
+.slide.visible .reveal.d6 { transition-delay: .72s; }
+
+/* ===========================================
+   PIEZAS ESPECIALES POR SLIDE
+   =========================================== */
+/* — Slide QR rotativo: la grilla muta cada segundo — */
+.qr-stage { display: flex; align-items: center; gap: 90px; margin-top: 56px; }
+.qr-frame {
+    position: relative; width: 380px; height: 380px; border-radius: 34px;
+    background: #fff; padding: 34px; box-shadow: 0 0 90px rgba(106,76,245,.5);
+    flex-shrink: 0;
+}
+/* Los QR de verdad (pre-generados): se apilan y
+   el activo cruza-funde al siguiente cuando el contador llega a 0. */
+.qr-live { position: relative; width: 100%; height: 100%; }
+.qr-live > svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; }
+.qr-live > svg.on { opacity: 1; }
+.qr-timer {
+    position: absolute; right: -26px; top: -26px; width: 92px; height: 92px; border-radius: 50%;
+    background: var(--gold); color: var(--ink-soft);
+    display: grid; place-items: center;
+    font-family: var(--font-mono); font-weight: 500; font-size: 34px;
+    box-shadow: 0 0 40px rgba(255,122,89,.65);
+}
+.qr-points { display: flex; flex-direction: column; gap: 30px; }
+.qr-points .pt { display: flex; gap: 22px; align-items: flex-start; font-size: 31px; line-height: 1.35; color: var(--muted); max-width: 900px; }
+.qr-points .pt b { color: var(--paper); }
+.qr-points .pt::before { content: "→"; color: var(--gold); font-family: var(--font-mono); font-size: 30px; line-height: 1.4; }
+
+/* — Slide métodos de pago: fichas grandes — */
+.pay-row { display: flex; gap: 30px; margin-top: 70px; flex-wrap: wrap; }
+.pay {
+    font-family: var(--font-display); font-weight: 700; font-size: 46px;
+    border: 1.5px solid rgba(242,244,248,.2); border-radius: 24px;
+    padding: 34px 54px; background: rgba(242,244,248,.04);
+}
+.pay small { display: block; font-family: var(--font-mono); font-weight: 400; font-size: 20px; color: var(--muted); margin-top: 10px; letter-spacing: .06em; }
+.pay.nequi { color: #C38BFF; border-color: rgba(195,139,255,.45); }
+.pay.pse { color: #3FD8C0; border-color: rgba(63,216,192,.4); }
+.pay.card { color: var(--cobalt-hot); border-color: rgba(167,148,255,.45); }
+
+/* — Slide dashboard: contadores en vivo — */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin-top: 60px; }
+.kpi { background: rgba(242,244,248,.045); border: 1px solid rgba(242,244,248,.12); border-radius: 22px; padding: 34px; }
+.kpi .v { font-family: var(--font-display); font-weight: 800; font-size: 62px; color: var(--paper); }
+.kpi .v.au { color: var(--gold); }
+.kpi .l { font-family: var(--font-mono); font-size: 20px; color: var(--muted); margin-top: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.livebar { margin-top: 46px; display: flex; align-items: center; gap: 16px; font-family: var(--font-mono); font-size: 22px; color: var(--muted); }
+.livebar .dot { width: 12px; height: 12px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 14px #22c55e; animation: pulse 1.4s infinite; }
+
+/* — Slide roadmap: timeline — */
+.road { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; margin-top: 70px; }
+.road .step { position: relative; padding-top: 40px; }
+.road .step::before { content: ""; position: absolute; top: 0; left: 0; right: -24px; height: 3px; background: rgba(242,244,248,.14); }
+.road .step::after { content: ""; position: absolute; top: -7px; left: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--cobalt-hot); box-shadow: 0 0 18px rgba(167,148,255,.8); }
+.road .step:last-child::before { background: linear-gradient(90deg, rgba(242,244,248,.14), transparent); }
+.road .step:last-child::after { background: var(--gold); box-shadow: 0 0 22px rgba(255,122,89,.9); }
+.road h3 { font-family: var(--font-display); font-weight: 700; font-size: 31px; margin-bottom: 12px; }
+.road p { font-size: 22px; line-height: 1.4; color: var(--muted); }
+
+/* — Slide oferta: números gigantes — */
+.offer { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; margin-top: 66px; }
+.offer .o { border: 1.5px solid rgba(255,122,89,.4); background: rgba(255,122,89,.05); border-radius: 28px; padding: 48px 44px; text-align: center; }
+.offer .o .n { font-family: var(--font-display); font-weight: 800; font-size: 120px; line-height: 1; color: var(--gold); text-shadow: 0 0 45px rgba(255,122,89,.35); }
+.offer .o .t { font-size: 27px; color: var(--paper); font-weight: 600; margin-top: 18px; }
+.offer .o .s { font-size: 22px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+
+/* — Cierre: CTA — */
+.cta {
+    display: inline-flex; align-items: center; gap: 18px;
+    background: var(--gold); color: var(--ink-soft);
+    font-family: var(--font-display); font-weight: 800; font-size: 44px;
+    border-radius: 999px; padding: 30px 66px; margin-top: 64px;
+    box-shadow: 0 0 70px rgba(255,122,89,.45);
+}
+
+/* WhatsApp burbuja del slide de soporte */
+.wa {
+    background: rgba(34,197,94,.1); border: 1.5px solid rgba(34,197,94,.45);
+    border-radius: 30px 30px 30px 8px; padding: 40px 48px; max-width: 1080px; margin-top: 60px;
+    font-size: 33px; line-height: 1.45; color: var(--paper);
+}
+.wa small { display: block; font-family: var(--font-mono); font-size: 20px; color: rgba(242,244,248,.5); margin-top: 18px; }
+
+/* ===========================================
+   CHROME DEL DECK (fuera del stage)
+   =========================================== */
+.deck-progress { display: flex; gap: 9px; align-items: center; }
+.deck-progress i { width: 9px; height: 9px; border-radius: 50%; background: rgba(242,244,248,.22); transition: all .25s; cursor: pointer; }
+.deck-progress i.on { background: var(--gold); box-shadow: 0 0 10px rgba(255,122,89,.8); transform: scale(1.25); }
+.deck-count {
+    position: fixed; right: 26px; bottom: 20px; z-index: 1000;
+    font-family: var(--font-mono); font-size: 15px; color: rgba(242,244,248,.4);
+}
+
+/* Edición inline (hover esquina sup-izq o tecla E) */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 18px; left: 18px; z-index: 10001;
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+    background: rgba(242,244,248,.1); color: var(--paper); border: 1px solid rgba(242,244,248,.25);
+    border-radius: 10px; padding: 9px 14px; font-family: var(--font-mono); font-size: 14px; cursor: pointer;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--gold); color: var(--ink-soft); border-color: var(--gold); }
+body.editing .slide.active [data-edit] { outline: 1px dashed rgba(255,122,89,.6); outline-offset: 6px; cursor: text; }
+</style>
+</head>
+<body>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ============ 1 · PORTADA ============ -->
+<section class="slide active">
+    <div class="beams"><div class="beam b1"></div><div class="beam b2"></div><div class="beam gold"></div><div class="beam b3"></div></div>
+    <div class="floor"></div><div class="grain"></div>
+    <div class="wrap">
+        <div style="margin-top:auto">
+            <p class="kicker reveal d1" data-edit>Listas, entradas y mesas para clubes de Lima</p>
+            <h1 class="hero-it reveal d2" data-edit>Que la pista<br>se llene. Que la<br>plata <span class="glow">llegue.</span></h1>
+            <p class="sub reveal d3" data-edit><b>Todo lo de tu noche en un solo lugar.</b> Un QR que cambia cada 10 segundos, tu marca al frente y la venta en vivo.</p>
+        </div>
+        <div class="meta reveal d4">
+            <span class="chip" data-edit>Propuesta · Clubes aliados</span>
+            <span data-edit>Lima · Diciembre 2026</span>
+        </div>
+    </div>
+</section>
+
+<!-- ============ 2 · EL DOLOR ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b2" style="left:80%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">01</span> — El hueco</p>
+        <h2 class="reveal d1" data-edit>¿Cuánta plata se te fue <span class="hero-it glow">anoche</span>?</h2>
+        <div class="cards c4">
+            <div class="card reveal d2"><div class="big">Listas</div><p data-edit>por WhatsApp: entra quien tenga el código, no a quien invitaste.</p></div>
+            <div class="card reveal d3"><div class="big">1 QR</div><p data-edit>estático reenviado por WhatsApp entra las veces que quieran.</p></div>
+            <div class="card reveal d4"><div class="big">Lunes</div><p data-edit>de cierre con los promotores: ¿cuántos trajo cada uno? Nadie tiene el número exacto.</p></div>
+            <div class="card reveal d5"><div class="big">Mesas</div><p data-edit>reservadas de palabra o cobradas por Yape a mano. El no-show lo pagas tú.</p></div>
+        </div>
+        <div class="meta reveal d6"><span data-edit>Cada noche sin control en la puerta cuesta más que cualquier comisión.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 3 · LA PLATAFORMA ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b1"></div><div class="beam gold" style="left:78%"></div></div>
+    <div class="floor"></div><div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">02</span> — La plataforma</p>
+        <h2 class="reveal d1" data-edit>Toda la operación de tu noche.<br><span class="cob">Una sola</span> plataforma.</h2>
+        <div class="cards c4">
+            <div class="card blue reveal d2"><h3 data-edit>Vende</h3><p data-edit>Página de venta con <b>tu marca</b>, listas, preventas por fases y mesas.</p></div>
+            <div class="card blue reveal d3"><h3 data-edit>Cobra</h3><p data-edit>Tarjeta, Yape y Plin. <b>Cada sol trazado</b> hasta tu cuenta.</p></div>
+            <div class="card blue reveal d4"><h3 data-edit>Valida</h3><p data-edit>Escáner en cualquier celular. Cada entrada pasa <b>una sola vez</b>.</p></div>
+            <div class="card blue reveal d5"><h3 data-edit>Míralo</h3><p data-edit>Ventas, aforo y promotores <b>en vivo</b>, desde el celular, toda la noche.</p></div>
+        </div>
+        <div class="meta reveal d6"><span data-edit>Sin hardware, sin instalación: se opera desde el navegador.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 4 · QR ROTATIVO ============ -->
+<section class="slide" id="slide-qr">
+    <div class="beams"><div class="beam b3" style="left:82%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">03</span> — Antifraude</p>
+        <h2 class="reveal d1" data-edit>El screenshot <span class="hero-it glow">no entra.</span></h2>
+        <div class="qr-stage">
+            <div class="qr-frame reveal d2">
+                <div class="qr-live" id="qrLive" aria-label="QR que rota cada 10 segundos"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="Código QR"><defs><mask id="bpq-m-pitch-1" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320"><rect width="320" height="320" fill="#fff"/><circle cx="160" cy="160" r="34" fill="#000"/></mask></defs><rect width="320" height="320" rx="16" fill="#FFFFFF"/><g fill="#0F1217" mask="url(#bpq-m-pitch-1)"><circle cx="108.108" cy="38.919" r="3.459"/><circle cx="125.405" cy="38.919" r="3.459"/><circle cx="142.703" cy="38.919" r="3.459"/><circle cx="168.649" cy="38.919" r="3.459"/><circle cx="177.297" cy="38.919" r="3.459"/><circle cx="185.946" cy="38.919" r="3.459"/><circle cx="194.595" cy="38.919" r="3.459"/><circle cx="108.108" cy="47.568" r="3.459"/><circle cx="116.757" cy="47.568" r="3.459"/><circle cx="125.405" cy="47.568" r="3.459"/><circle cx="134.054" cy="47.568" r="3.459"/><circle cx="151.351" cy="47.568" r="3.459"/><circle cx="211.892" cy="47.568" r="3.459"/><circle cx="108.108" cy="56.216" r="3.459"/><circle cx="116.757" cy="56.216" r="3.459"/><circle cx="125.405" cy="56.216" r="3.459"/><circle cx="142.703" cy="56.216" r="3.459"/><circle cx="151.351" cy="56.216" r="3.459"/><circle cx="160" cy="56.216" r="3.459"/><circle cx="168.649" cy="56.216" r="3.459"/><circle cx="194.595" cy="56.216" r="3.459"/><circle cx="125.405" cy="64.865" r="3.459"/><circle cx="160" cy="64.865" r="3.459"/><circle cx="168.649" cy="64.865" r="3.459"/><circle cx="177.297" cy="64.865" r="3.459"/><circle cx="185.946" cy="64.865" r="3.459"/><circle cx="125.405" cy="73.514" r="3.459"/><circle cx="151.351" cy="73.514" r="3.459"/><circle cx="185.946" cy="73.514" r="3.459"/><circle cx="194.595" cy="73.514" r="3.459"/><circle cx="203.243" cy="73.514" r="3.459"/><circle cx="211.892" cy="73.514" r="3.459"/><circle cx="108.108" cy="82.162" r="3.459"/><circle cx="125.405" cy="82.162" r="3.459"/><circle cx="177.297" cy="82.162" r="3.459"/><circle cx="185.946" cy="82.162" r="3.459"/><circle cx="211.892" cy="82.162" r="3.459"/><circle cx="108.108" cy="90.811" r="3.459"/><circle cx="125.405" cy="90.811" r="3.459"/><circle cx="142.703" cy="90.811" r="3.459"/><circle cx="160" cy="90.811" r="3.459"/><circle cx="177.297" cy="90.811" r="3.459"/><circle cx="194.595" cy="90.811" r="3.459"/><circle cx="211.892" cy="90.811" r="3.459"/><circle cx="108.108" cy="99.459" r="3.459"/><circle cx="116.757" cy="99.459" r="3.459"/><circle cx="134.054" cy="99.459" r="3.459"/><circle cx="185.946" cy="99.459" r="3.459"/><circle cx="194.595" cy="99.459" r="3.459"/><circle cx="203.243" cy="99.459" r="3.459"/><circle cx="211.892" cy="99.459" r="3.459"/><circle cx="56.216" cy="108.108" r="3.459"/><circle cx="64.865" cy="108.108" r="3.459"/><circle cx="73.514" cy="108.108" r="3.459"/><circle cx="90.811" cy="108.108" r="3.459"/><circle cx="108.108" cy="108.108" r="3.459"/><circle cx="116.757" cy="108.108" r="3.459"/><circle cx="125.405" cy="108.108" r="3.459"/><circle cx="134.054" cy="108.108" r="3.459"/><circle cx="168.649" cy="108.108" r="3.459"/><circle cx="177.297" cy="108.108" r="3.459"/><circle cx="203.243" cy="108.108" r="3.459"/><circle cx="211.892" cy="108.108" r="3.459"/><circle cx="220.541" cy="108.108" r="3.459"/><circle cx="229.189" cy="108.108" r="3.459"/><circle cx="237.838" cy="108.108" r="3.459"/><circle cx="263.784" cy="108.108" r="3.459"/><circle cx="272.432" cy="108.108" r="3.459"/><circle cx="281.081" cy="108.108" r="3.459"/><circle cx="56.216" cy="116.757" r="3.459"/><circle cx="64.865" cy="116.757" r="3.459"/><circle cx="82.162" cy="116.757" r="3.459"/><circle cx="99.459" cy="116.757" r="3.459"/><circle cx="108.108" cy="116.757" r="3.459"/><circle cx="116.757" cy="116.757" r="3.459"/><circle cx="134.054" cy="116.757" r="3.459"/><circle cx="151.351" cy="116.757" r="3.459"/><circle cx="177.297" cy="116.757" r="3.459"/><circle cx="185.946" cy="116.757" r="3.459"/><circle cx="194.595" cy="116.757" r="3.459"/><circle cx="203.243" cy="116.757" r="3.459"/><circle cx="220.541" cy="116.757" r="3.459"/><circle cx="229.189" cy="116.757" r="3.459"/><circle cx="237.838" cy="116.757" r="3.459"/><circle cx="246.486" cy="116.757" r="3.459"/><circle cx="281.081" cy="116.757" r="3.459"/><circle cx="38.919" cy="125.405" r="3.459"/><circle cx="47.568" cy="125.405" r="3.459"/><circle cx="56.216" cy="125.405" r="3.459"/><circle cx="64.865" cy="125.405" r="3.459"/><circle cx="82.162" cy="125.405" r="3.459"/><circle cx="90.811" cy="125.405" r="3.459"/><circle cx="99.459" cy="125.405" r="3.459"/><circle cx="116.757" cy="125.405" r="3.459"/><circle cx="134.054" cy="125.405" r="3.459"/><circle cx="160" cy="125.405" r="3.459"/><circle cx="177.297" cy="125.405" r="3.459"/><circle cx="185.946" cy="125.405" r="3.459"/><circle cx="194.595" cy="125.405" r="3.459"/><circle cx="220.541" cy="125.405" r="3.459"/><circle cx="229.189" cy="125.405" r="3.459"/><circle cx="237.838" cy="125.405" r="3.459"/><circle cx="255.135" cy="125.405" r="3.459"/><circle cx="56.216" cy="134.054" r="3.459"/><circle cx="82.162" cy="134.054" r="3.459"/><circle cx="134.054" cy="134.054" r="3.459"/><circle cx="194.595" cy="134.054" r="3.459"/><circle cx="203.243" cy="134.054" r="3.459"/><circle cx="211.892" cy="134.054" r="3.459"/><circle cx="220.541" cy="134.054" r="3.459"/><circle cx="229.189" cy="134.054" r="3.459"/><circle cx="246.486" cy="134.054" r="3.459"/><circle cx="255.135" cy="134.054" r="3.459"/><circle cx="272.432" cy="134.054" r="3.459"/><circle cx="38.919" cy="142.703" r="3.459"/><circle cx="47.568" cy="142.703" r="3.459"/><circle cx="64.865" cy="142.703" r="3.459"/><circle cx="90.811" cy="142.703" r="3.459"/><circle cx="108.108" cy="142.703" r="3.459"/><circle cx="125.405" cy="142.703" r="3.459"/><circle cx="151.351" cy="142.703" r="3.459"/><circle cx="185.946" cy="142.703" r="3.459"/><circle cx="194.595" cy="142.703" r="3.459"/><circle cx="220.541" cy="142.703" r="3.459"/><circle cx="237.838" cy="142.703" r="3.459"/><circle cx="255.135" cy="142.703" r="3.459"/><circle cx="263.784" cy="142.703" r="3.459"/><circle cx="272.432" cy="142.703" r="3.459"/><circle cx="281.081" cy="142.703" r="3.459"/><circle cx="38.919" cy="151.351" r="3.459"/><circle cx="56.216" cy="151.351" r="3.459"/><circle cx="73.514" cy="151.351" r="3.459"/><circle cx="99.459" cy="151.351" r="3.459"/><circle cx="125.405" cy="151.351" r="3.459"/><circle cx="134.054" cy="151.351" r="3.459"/><circle cx="151.351" cy="151.351" r="3.459"/><circle cx="185.946" cy="151.351" r="3.459"/><circle cx="203.243" cy="151.351" r="3.459"/><circle cx="211.892" cy="151.351" r="3.459"/><circle cx="220.541" cy="151.351" r="3.459"/><circle cx="229.189" cy="151.351" r="3.459"/><circle cx="246.486" cy="151.351" r="3.459"/><circle cx="255.135" cy="151.351" r="3.459"/><circle cx="272.432" cy="151.351" r="3.459"/><circle cx="281.081" cy="151.351" r="3.459"/><circle cx="64.865" cy="160" r="3.459"/><circle cx="73.514" cy="160" r="3.459"/><circle cx="90.811" cy="160" r="3.459"/><circle cx="99.459" cy="160" r="3.459"/><circle cx="108.108" cy="160" r="3.459"/><circle cx="142.703" cy="160" r="3.459"/><circle cx="160" cy="160" r="3.459"/><circle cx="168.649" cy="160" r="3.459"/><circle cx="177.297" cy="160" r="3.459"/><circle cx="185.946" cy="160" r="3.459"/><circle cx="194.595" cy="160" r="3.459"/><circle cx="229.189" cy="160" r="3.459"/><circle cx="237.838" cy="160" r="3.459"/><circle cx="47.568" cy="168.649" r="3.459"/><circle cx="56.216" cy="168.649" r="3.459"/><circle cx="73.514" cy="168.649" r="3.459"/><circle cx="108.108" cy="168.649" r="3.459"/><circle cx="116.757" cy="168.649" r="3.459"/><circle cx="151.351" cy="168.649" r="3.459"/><circle cx="194.595" cy="168.649" r="3.459"/><circle cx="203.243" cy="168.649" r="3.459"/><circle cx="229.189" cy="168.649" r="3.459"/><circle cx="246.486" cy="168.649" r="3.459"/><circle cx="255.135" cy="168.649" r="3.459"/><circle cx="272.432" cy="168.649" r="3.459"/><circle cx="38.919" cy="177.297" r="3.459"/><circle cx="64.865" cy="177.297" r="3.459"/><circle cx="73.514" cy="177.297" r="3.459"/><circle cx="90.811" cy="177.297" r="3.459"/><circle cx="116.757" cy="177.297" r="3.459"/><circle cx="125.405" cy="177.297" r="3.459"/><circle cx="134.054" cy="177.297" r="3.459"/><circle cx="142.703" cy="177.297" r="3.459"/><circle cx="168.649" cy="177.297" r="3.459"/><circle cx="185.946" cy="177.297" r="3.459"/><circle cx="194.595" cy="177.297" r="3.459"/><circle cx="211.892" cy="177.297" r="3.459"/><circle cx="220.541" cy="177.297" r="3.459"/><circle cx="255.135" cy="177.297" r="3.459"/><circle cx="263.784" cy="177.297" r="3.459"/><circle cx="38.919" cy="185.946" r="3.459"/><circle cx="56.216" cy="185.946" r="3.459"/><circle cx="82.162" cy="185.946" r="3.459"/><circle cx="99.459" cy="185.946" r="3.459"/><circle cx="116.757" cy="185.946" r="3.459"/><circle cx="125.405" cy="185.946" r="3.459"/><circle cx="134.054" cy="185.946" r="3.459"/><circle cx="142.703" cy="185.946" r="3.459"/><circle cx="160" cy="185.946" r="3.459"/><circle cx="185.946" cy="185.946" r="3.459"/><circle cx="194.595" cy="185.946" r="3.459"/><circle cx="203.243" cy="185.946" r="3.459"/><circle cx="211.892" cy="185.946" r="3.459"/><circle cx="220.541" cy="185.946" r="3.459"/><circle cx="229.189" cy="185.946" r="3.459"/><circle cx="237.838" cy="185.946" r="3.459"/><circle cx="246.486" cy="185.946" r="3.459"/><circle cx="272.432" cy="185.946" r="3.459"/><circle cx="281.081" cy="185.946" r="3.459"/><circle cx="38.919" cy="194.595" r="3.459"/><circle cx="64.865" cy="194.595" r="3.459"/><circle cx="90.811" cy="194.595" r="3.459"/><circle cx="108.108" cy="194.595" r="3.459"/><circle cx="116.757" cy="194.595" r="3.459"/><circle cx="168.649" cy="194.595" r="3.459"/><circle cx="177.297" cy="194.595" r="3.459"/><circle cx="185.946" cy="194.595" r="3.459"/><circle cx="211.892" cy="194.595" r="3.459"/><circle cx="229.189" cy="194.595" r="3.459"/><circle cx="38.919" cy="203.243" r="3.459"/><circle cx="56.216" cy="203.243" r="3.459"/><circle cx="64.865" cy="203.243" r="3.459"/><circle cx="82.162" cy="203.243" r="3.459"/><circle cx="99.459" cy="203.243" r="3.459"/><circle cx="108.108" cy="203.243" r="3.459"/><circle cx="134.054" cy="203.243" r="3.459"/><circle cx="151.351" cy="203.243" r="3.459"/><circle cx="168.649" cy="203.243" r="3.459"/><circle cx="194.595" cy="203.243" r="3.459"/><circle cx="203.243" cy="203.243" r="3.459"/><circle cx="229.189" cy="203.243" r="3.459"/><circle cx="237.838" cy="203.243" r="3.459"/><circle cx="255.135" cy="203.243" r="3.459"/><circle cx="281.081" cy="203.243" r="3.459"/><circle cx="38.919" cy="211.892" r="3.459"/><circle cx="56.216" cy="211.892" r="3.459"/><circle cx="73.514" cy="211.892" r="3.459"/><circle cx="82.162" cy="211.892" r="3.459"/><circle cx="90.811" cy="211.892" r="3.459"/><circle cx="99.459" cy="211.892" r="3.459"/><circle cx="125.405" cy="211.892" r="3.459"/><circle cx="142.703" cy="211.892" r="3.459"/><circle cx="151.351" cy="211.892" r="3.459"/><circle cx="194.595" cy="211.892" r="3.459"/><circle cx="211.892" cy="211.892" r="3.459"/><circle cx="220.541" cy="211.892" r="3.459"/><circle cx="229.189" cy="211.892" r="3.459"/><circle cx="237.838" cy="211.892" r="3.459"/><circle cx="246.486" cy="211.892" r="3.459"/><circle cx="255.135" cy="211.892" r="3.459"/><circle cx="263.784" cy="211.892" r="3.459"/><circle cx="108.108" cy="220.541" r="3.459"/><circle cx="142.703" cy="220.541" r="3.459"/><circle cx="160" cy="220.541" r="3.459"/><circle cx="168.649" cy="220.541" r="3.459"/><circle cx="211.892" cy="220.541" r="3.459"/><circle cx="246.486" cy="220.541" r="3.459"/><circle cx="255.135" cy="220.541" r="3.459"/><circle cx="281.081" cy="220.541" r="3.459"/><circle cx="125.405" cy="229.189" r="3.459"/><circle cx="134.054" cy="229.189" r="3.459"/><circle cx="151.351" cy="229.189" r="3.459"/><circle cx="160" cy="229.189" r="3.459"/><circle cx="177.297" cy="229.189" r="3.459"/><circle cx="185.946" cy="229.189" r="3.459"/><circle cx="203.243" cy="229.189" r="3.459"/><circle cx="211.892" cy="229.189" r="3.459"/><circle cx="229.189" cy="229.189" r="3.459"/><circle cx="246.486" cy="229.189" r="3.459"/><circle cx="116.757" cy="237.838" r="3.459"/><circle cx="134.054" cy="237.838" r="3.459"/><circle cx="160" cy="237.838" r="3.459"/><circle cx="194.595" cy="237.838" r="3.459"/><circle cx="203.243" cy="237.838" r="3.459"/><circle cx="211.892" cy="237.838" r="3.459"/><circle cx="246.486" cy="237.838" r="3.459"/><circle cx="255.135" cy="237.838" r="3.459"/><circle cx="108.108" cy="246.486" r="3.459"/><circle cx="116.757" cy="246.486" r="3.459"/><circle cx="151.351" cy="246.486" r="3.459"/><circle cx="160" cy="246.486" r="3.459"/><circle cx="177.297" cy="246.486" r="3.459"/><circle cx="185.946" cy="246.486" r="3.459"/><circle cx="211.892" cy="246.486" r="3.459"/><circle cx="220.541" cy="246.486" r="3.459"/><circle cx="229.189" cy="246.486" r="3.459"/><circle cx="237.838" cy="246.486" r="3.459"/><circle cx="246.486" cy="246.486" r="3.459"/><circle cx="255.135" cy="246.486" r="3.459"/><circle cx="263.784" cy="246.486" r="3.459"/><circle cx="108.108" cy="255.135" r="3.459"/><circle cx="125.405" cy="255.135" r="3.459"/><circle cx="160" cy="255.135" r="3.459"/><circle cx="185.946" cy="255.135" r="3.459"/><circle cx="194.595" cy="255.135" r="3.459"/><circle cx="203.243" cy="255.135" r="3.459"/><circle cx="211.892" cy="255.135" r="3.459"/><circle cx="220.541" cy="255.135" r="3.459"/><circle cx="237.838" cy="255.135" r="3.459"/><circle cx="108.108" cy="263.784" r="3.459"/><circle cx="116.757" cy="263.784" r="3.459"/><circle cx="125.405" cy="263.784" r="3.459"/><circle cx="142.703" cy="263.784" r="3.459"/><circle cx="168.649" cy="263.784" r="3.459"/><circle cx="177.297" cy="263.784" r="3.459"/><circle cx="203.243" cy="263.784" r="3.459"/><circle cx="211.892" cy="263.784" r="3.459"/><circle cx="220.541" cy="263.784" r="3.459"/><circle cx="229.189" cy="263.784" r="3.459"/><circle cx="237.838" cy="263.784" r="3.459"/><circle cx="246.486" cy="263.784" r="3.459"/><circle cx="272.432" cy="263.784" r="3.459"/><circle cx="116.757" cy="272.432" r="3.459"/><circle cx="125.405" cy="272.432" r="3.459"/><circle cx="134.054" cy="272.432" r="3.459"/><circle cx="142.703" cy="272.432" r="3.459"/><circle cx="160" cy="272.432" r="3.459"/><circle cx="168.649" cy="272.432" r="3.459"/><circle cx="185.946" cy="272.432" r="3.459"/><circle cx="211.892" cy="272.432" r="3.459"/><circle cx="229.189" cy="272.432" r="3.459"/><circle cx="246.486" cy="272.432" r="3.459"/><circle cx="272.432" cy="272.432" r="3.459"/><circle cx="134.054" cy="281.081" r="3.459"/><circle cx="142.703" cy="281.081" r="3.459"/><circle cx="160" cy="281.081" r="3.459"/><circle cx="168.649" cy="281.081" r="3.459"/><circle cx="185.946" cy="281.081" r="3.459"/><circle cx="229.189" cy="281.081" r="3.459"/><circle cx="246.486" cy="281.081" r="3.459"/><circle cx="263.784" cy="281.081" r="3.459"/></g><circle cx="160" cy="160" r="20" fill="#FF7A59"/><rect x="34.595" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="224.865" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="233.514" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="242.162" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="34.595" y="224.865" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="233.514" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="242.162" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="Código QR"><defs><mask id="bpq-m-pitch-2" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320"><rect width="320" height="320" fill="#fff"/><circle cx="160" cy="160" r="34" fill="#000"/></mask></defs><rect width="320" height="320" rx="16" fill="#FFFFFF"/><g fill="#0F1217" mask="url(#bpq-m-pitch-2)"><circle cx="116.757" cy="38.919" r="3.459"/><circle cx="134.054" cy="38.919" r="3.459"/><circle cx="142.703" cy="38.919" r="3.459"/><circle cx="151.351" cy="38.919" r="3.459"/><circle cx="160" cy="38.919" r="3.459"/><circle cx="168.649" cy="38.919" r="3.459"/><circle cx="185.946" cy="38.919" r="3.459"/><circle cx="194.595" cy="38.919" r="3.459"/><circle cx="203.243" cy="38.919" r="3.459"/><circle cx="211.892" cy="38.919" r="3.459"/><circle cx="108.108" cy="47.568" r="3.459"/><circle cx="125.405" cy="47.568" r="3.459"/><circle cx="142.703" cy="47.568" r="3.459"/><circle cx="160" cy="47.568" r="3.459"/><circle cx="203.243" cy="47.568" r="3.459"/><circle cx="211.892" cy="47.568" r="3.459"/><circle cx="116.757" cy="56.216" r="3.459"/><circle cx="151.351" cy="56.216" r="3.459"/><circle cx="160" cy="56.216" r="3.459"/><circle cx="168.649" cy="56.216" r="3.459"/><circle cx="177.297" cy="56.216" r="3.459"/><circle cx="185.946" cy="56.216" r="3.459"/><circle cx="203.243" cy="56.216" r="3.459"/><circle cx="142.703" cy="64.865" r="3.459"/><circle cx="160" cy="64.865" r="3.459"/><circle cx="194.595" cy="64.865" r="3.459"/><circle cx="116.757" cy="73.514" r="3.459"/><circle cx="125.405" cy="73.514" r="3.459"/><circle cx="160" cy="73.514" r="3.459"/><circle cx="168.649" cy="73.514" r="3.459"/><circle cx="185.946" cy="73.514" r="3.459"/><circle cx="194.595" cy="73.514" r="3.459"/><circle cx="108.108" cy="82.162" r="3.459"/><circle cx="125.405" cy="82.162" r="3.459"/><circle cx="168.649" cy="82.162" r="3.459"/><circle cx="177.297" cy="82.162" r="3.459"/><circle cx="185.946" cy="82.162" r="3.459"/><circle cx="203.243" cy="82.162" r="3.459"/><circle cx="108.108" cy="90.811" r="3.459"/><circle cx="125.405" cy="90.811" r="3.459"/><circle cx="142.703" cy="90.811" r="3.459"/><circle cx="160" cy="90.811" r="3.459"/><circle cx="177.297" cy="90.811" r="3.459"/><circle cx="194.595" cy="90.811" r="3.459"/><circle cx="211.892" cy="90.811" r="3.459"/><circle cx="108.108" cy="99.459" r="3.459"/><circle cx="125.405" cy="99.459" r="3.459"/><circle cx="142.703" cy="99.459" r="3.459"/><circle cx="177.297" cy="99.459" r="3.459"/><circle cx="203.243" cy="99.459" r="3.459"/><circle cx="211.892" cy="99.459" r="3.459"/><circle cx="73.514" cy="108.108" r="3.459"/><circle cx="82.162" cy="108.108" r="3.459"/><circle cx="90.811" cy="108.108" r="3.459"/><circle cx="99.459" cy="108.108" r="3.459"/><circle cx="125.405" cy="108.108" r="3.459"/><circle cx="134.054" cy="108.108" r="3.459"/><circle cx="142.703" cy="108.108" r="3.459"/><circle cx="177.297" cy="108.108" r="3.459"/><circle cx="229.189" cy="108.108" r="3.459"/><circle cx="237.838" cy="108.108" r="3.459"/><circle cx="272.432" cy="108.108" r="3.459"/><circle cx="47.568" cy="116.757" r="3.459"/><circle cx="64.865" cy="116.757" r="3.459"/><circle cx="82.162" cy="116.757" r="3.459"/><circle cx="160" cy="116.757" r="3.459"/><circle cx="168.649" cy="116.757" r="3.459"/><circle cx="185.946" cy="116.757" r="3.459"/><circle cx="194.595" cy="116.757" r="3.459"/><circle cx="211.892" cy="116.757" r="3.459"/><circle cx="229.189" cy="116.757" r="3.459"/><circle cx="237.838" cy="116.757" r="3.459"/><circle cx="246.486" cy="116.757" r="3.459"/><circle cx="255.135" cy="116.757" r="3.459"/><circle cx="263.784" cy="116.757" r="3.459"/><circle cx="272.432" cy="116.757" r="3.459"/><circle cx="281.081" cy="116.757" r="3.459"/><circle cx="47.568" cy="125.405" r="3.459"/><circle cx="56.216" cy="125.405" r="3.459"/><circle cx="64.865" cy="125.405" r="3.459"/><circle cx="73.514" cy="125.405" r="3.459"/><circle cx="90.811" cy="125.405" r="3.459"/><circle cx="99.459" cy="125.405" r="3.459"/><circle cx="108.108" cy="125.405" r="3.459"/><circle cx="116.757" cy="125.405" r="3.459"/><circle cx="125.405" cy="125.405" r="3.459"/><circle cx="142.703" cy="125.405" r="3.459"/><circle cx="160" cy="125.405" r="3.459"/><circle cx="168.649" cy="125.405" r="3.459"/><circle cx="220.541" cy="125.405" r="3.459"/><circle cx="246.486" cy="125.405" r="3.459"/><circle cx="255.135" cy="125.405" r="3.459"/><circle cx="281.081" cy="125.405" r="3.459"/><circle cx="38.919" cy="134.054" r="3.459"/><circle cx="56.216" cy="134.054" r="3.459"/><circle cx="73.514" cy="134.054" r="3.459"/><circle cx="125.405" cy="134.054" r="3.459"/><circle cx="134.054" cy="134.054" r="3.459"/><circle cx="142.703" cy="134.054" r="3.459"/><circle cx="168.649" cy="134.054" r="3.459"/><circle cx="177.297" cy="134.054" r="3.459"/><circle cx="185.946" cy="134.054" r="3.459"/><circle cx="203.243" cy="134.054" r="3.459"/><circle cx="211.892" cy="134.054" r="3.459"/><circle cx="220.541" cy="134.054" r="3.459"/><circle cx="237.838" cy="134.054" r="3.459"/><circle cx="255.135" cy="134.054" r="3.459"/><circle cx="272.432" cy="134.054" r="3.459"/><circle cx="281.081" cy="134.054" r="3.459"/><circle cx="38.919" cy="142.703" r="3.459"/><circle cx="90.811" cy="142.703" r="3.459"/><circle cx="116.757" cy="142.703" r="3.459"/><circle cx="125.405" cy="142.703" r="3.459"/><circle cx="160" cy="142.703" r="3.459"/><circle cx="168.649" cy="142.703" r="3.459"/><circle cx="185.946" cy="142.703" r="3.459"/><circle cx="194.595" cy="142.703" r="3.459"/><circle cx="203.243" cy="142.703" r="3.459"/><circle cx="211.892" cy="142.703" r="3.459"/><circle cx="237.838" cy="142.703" r="3.459"/><circle cx="281.081" cy="142.703" r="3.459"/><circle cx="47.568" cy="151.351" r="3.459"/><circle cx="64.865" cy="151.351" r="3.459"/><circle cx="73.514" cy="151.351" r="3.459"/><circle cx="108.108" cy="151.351" r="3.459"/><circle cx="116.757" cy="151.351" r="3.459"/><circle cx="125.405" cy="151.351" r="3.459"/><circle cx="134.054" cy="151.351" r="3.459"/><circle cx="151.351" cy="151.351" r="3.459"/><circle cx="160" cy="151.351" r="3.459"/><circle cx="168.649" cy="151.351" r="3.459"/><circle cx="185.946" cy="151.351" r="3.459"/><circle cx="229.189" cy="151.351" r="3.459"/><circle cx="246.486" cy="151.351" r="3.459"/><circle cx="263.784" cy="151.351" r="3.459"/><circle cx="281.081" cy="151.351" r="3.459"/><circle cx="47.568" cy="160" r="3.459"/><circle cx="64.865" cy="160" r="3.459"/><circle cx="73.514" cy="160" r="3.459"/><circle cx="90.811" cy="160" r="3.459"/><circle cx="99.459" cy="160" r="3.459"/><circle cx="108.108" cy="160" r="3.459"/><circle cx="116.757" cy="160" r="3.459"/><circle cx="134.054" cy="160" r="3.459"/><circle cx="168.649" cy="160" r="3.459"/><circle cx="185.946" cy="160" r="3.459"/><circle cx="246.486" cy="160" r="3.459"/><circle cx="281.081" cy="160" r="3.459"/><circle cx="47.568" cy="168.649" r="3.459"/><circle cx="56.216" cy="168.649" r="3.459"/><circle cx="108.108" cy="168.649" r="3.459"/><circle cx="125.405" cy="168.649" r="3.459"/><circle cx="134.054" cy="168.649" r="3.459"/><circle cx="142.703" cy="168.649" r="3.459"/><circle cx="160" cy="168.649" r="3.459"/><circle cx="177.297" cy="168.649" r="3.459"/><circle cx="203.243" cy="168.649" r="3.459"/><circle cx="237.838" cy="168.649" r="3.459"/><circle cx="255.135" cy="168.649" r="3.459"/><circle cx="272.432" cy="168.649" r="3.459"/><circle cx="281.081" cy="168.649" r="3.459"/><circle cx="56.216" cy="177.297" r="3.459"/><circle cx="64.865" cy="177.297" r="3.459"/><circle cx="90.811" cy="177.297" r="3.459"/><circle cx="99.459" cy="177.297" r="3.459"/><circle cx="116.757" cy="177.297" r="3.459"/><circle cx="134.054" cy="177.297" r="3.459"/><circle cx="160" cy="177.297" r="3.459"/><circle cx="203.243" cy="177.297" r="3.459"/><circle cx="272.432" cy="177.297" r="3.459"/><circle cx="38.919" cy="185.946" r="3.459"/><circle cx="56.216" cy="185.946" r="3.459"/><circle cx="64.865" cy="185.946" r="3.459"/><circle cx="82.162" cy="185.946" r="3.459"/><circle cx="99.459" cy="185.946" r="3.459"/><circle cx="108.108" cy="185.946" r="3.459"/><circle cx="125.405" cy="185.946" r="3.459"/><circle cx="134.054" cy="185.946" r="3.459"/><circle cx="151.351" cy="185.946" r="3.459"/><circle cx="168.649" cy="185.946" r="3.459"/><circle cx="177.297" cy="185.946" r="3.459"/><circle cx="185.946" cy="185.946" r="3.459"/><circle cx="194.595" cy="185.946" r="3.459"/><circle cx="229.189" cy="185.946" r="3.459"/><circle cx="237.838" cy="185.946" r="3.459"/><circle cx="246.486" cy="185.946" r="3.459"/><circle cx="255.135" cy="185.946" r="3.459"/><circle cx="263.784" cy="185.946" r="3.459"/><circle cx="281.081" cy="185.946" r="3.459"/><circle cx="73.514" cy="194.595" r="3.459"/><circle cx="82.162" cy="194.595" r="3.459"/><circle cx="90.811" cy="194.595" r="3.459"/><circle cx="108.108" cy="194.595" r="3.459"/><circle cx="116.757" cy="194.595" r="3.459"/><circle cx="125.405" cy="194.595" r="3.459"/><circle cx="168.649" cy="194.595" r="3.459"/><circle cx="194.595" cy="194.595" r="3.459"/><circle cx="211.892" cy="194.595" r="3.459"/><circle cx="237.838" cy="194.595" r="3.459"/><circle cx="246.486" cy="194.595" r="3.459"/><circle cx="281.081" cy="194.595" r="3.459"/><circle cx="56.216" cy="203.243" r="3.459"/><circle cx="73.514" cy="203.243" r="3.459"/><circle cx="99.459" cy="203.243" r="3.459"/><circle cx="108.108" cy="203.243" r="3.459"/><circle cx="125.405" cy="203.243" r="3.459"/><circle cx="142.703" cy="203.243" r="3.459"/><circle cx="151.351" cy="203.243" r="3.459"/><circle cx="177.297" cy="203.243" r="3.459"/><circle cx="185.946" cy="203.243" r="3.459"/><circle cx="203.243" cy="203.243" r="3.459"/><circle cx="246.486" cy="203.243" r="3.459"/><circle cx="255.135" cy="203.243" r="3.459"/><circle cx="38.919" cy="211.892" r="3.459"/><circle cx="47.568" cy="211.892" r="3.459"/><circle cx="56.216" cy="211.892" r="3.459"/><circle cx="64.865" cy="211.892" r="3.459"/><circle cx="73.514" cy="211.892" r="3.459"/><circle cx="82.162" cy="211.892" r="3.459"/><circle cx="90.811" cy="211.892" r="3.459"/><circle cx="99.459" cy="211.892" r="3.459"/><circle cx="108.108" cy="211.892" r="3.459"/><circle cx="116.757" cy="211.892" r="3.459"/><circle cx="125.405" cy="211.892" r="3.459"/><circle cx="142.703" cy="211.892" r="3.459"/><circle cx="160" cy="211.892" r="3.459"/><circle cx="194.595" cy="211.892" r="3.459"/><circle cx="203.243" cy="211.892" r="3.459"/><circle cx="211.892" cy="211.892" r="3.459"/><circle cx="220.541" cy="211.892" r="3.459"/><circle cx="229.189" cy="211.892" r="3.459"/><circle cx="237.838" cy="211.892" r="3.459"/><circle cx="246.486" cy="211.892" r="3.459"/><circle cx="272.432" cy="211.892" r="3.459"/><circle cx="108.108" cy="220.541" r="3.459"/><circle cx="116.757" cy="220.541" r="3.459"/><circle cx="142.703" cy="220.541" r="3.459"/><circle cx="151.351" cy="220.541" r="3.459"/><circle cx="203.243" cy="220.541" r="3.459"/><circle cx="211.892" cy="220.541" r="3.459"/><circle cx="246.486" cy="220.541" r="3.459"/><circle cx="263.784" cy="220.541" r="3.459"/><circle cx="272.432" cy="220.541" r="3.459"/><circle cx="281.081" cy="220.541" r="3.459"/><circle cx="108.108" cy="229.189" r="3.459"/><circle cx="125.405" cy="229.189" r="3.459"/><circle cx="142.703" cy="229.189" r="3.459"/><circle cx="194.595" cy="229.189" r="3.459"/><circle cx="203.243" cy="229.189" r="3.459"/><circle cx="211.892" cy="229.189" r="3.459"/><circle cx="229.189" cy="229.189" r="3.459"/><circle cx="246.486" cy="229.189" r="3.459"/><circle cx="281.081" cy="229.189" r="3.459"/><circle cx="108.108" cy="237.838" r="3.459"/><circle cx="116.757" cy="237.838" r="3.459"/><circle cx="125.405" cy="237.838" r="3.459"/><circle cx="142.703" cy="237.838" r="3.459"/><circle cx="177.297" cy="237.838" r="3.459"/><circle cx="185.946" cy="237.838" r="3.459"/><circle cx="203.243" cy="237.838" r="3.459"/><circle cx="211.892" cy="237.838" r="3.459"/><circle cx="246.486" cy="237.838" r="3.459"/><circle cx="255.135" cy="237.838" r="3.459"/><circle cx="281.081" cy="237.838" r="3.459"/><circle cx="108.108" cy="246.486" r="3.459"/><circle cx="125.405" cy="246.486" r="3.459"/><circle cx="160" cy="246.486" r="3.459"/><circle cx="168.649" cy="246.486" r="3.459"/><circle cx="194.595" cy="246.486" r="3.459"/><circle cx="203.243" cy="246.486" r="3.459"/><circle cx="211.892" cy="246.486" r="3.459"/><circle cx="220.541" cy="246.486" r="3.459"/><circle cx="229.189" cy="246.486" r="3.459"/><circle cx="237.838" cy="246.486" r="3.459"/><circle cx="246.486" cy="246.486" r="3.459"/><circle cx="272.432" cy="246.486" r="3.459"/><circle cx="116.757" cy="255.135" r="3.459"/><circle cx="125.405" cy="255.135" r="3.459"/><circle cx="151.351" cy="255.135" r="3.459"/><circle cx="168.649" cy="255.135" r="3.459"/><circle cx="185.946" cy="255.135" r="3.459"/><circle cx="237.838" cy="255.135" r="3.459"/><circle cx="255.135" cy="255.135" r="3.459"/><circle cx="263.784" cy="255.135" r="3.459"/><circle cx="272.432" cy="255.135" r="3.459"/><circle cx="116.757" cy="263.784" r="3.459"/><circle cx="134.054" cy="263.784" r="3.459"/><circle cx="142.703" cy="263.784" r="3.459"/><circle cx="177.297" cy="263.784" r="3.459"/><circle cx="185.946" cy="263.784" r="3.459"/><circle cx="194.595" cy="263.784" r="3.459"/><circle cx="203.243" cy="263.784" r="3.459"/><circle cx="211.892" cy="263.784" r="3.459"/><circle cx="220.541" cy="263.784" r="3.459"/><circle cx="272.432" cy="263.784" r="3.459"/><circle cx="281.081" cy="263.784" r="3.459"/><circle cx="116.757" cy="272.432" r="3.459"/><circle cx="134.054" cy="272.432" r="3.459"/><circle cx="160" cy="272.432" r="3.459"/><circle cx="177.297" cy="272.432" r="3.459"/><circle cx="194.595" cy="272.432" r="3.459"/><circle cx="211.892" cy="272.432" r="3.459"/><circle cx="237.838" cy="272.432" r="3.459"/><circle cx="272.432" cy="272.432" r="3.459"/><circle cx="281.081" cy="272.432" r="3.459"/><circle cx="116.757" cy="281.081" r="3.459"/><circle cx="134.054" cy="281.081" r="3.459"/><circle cx="142.703" cy="281.081" r="3.459"/><circle cx="151.351" cy="281.081" r="3.459"/><circle cx="168.649" cy="281.081" r="3.459"/><circle cx="185.946" cy="281.081" r="3.459"/><circle cx="203.243" cy="281.081" r="3.459"/><circle cx="211.892" cy="281.081" r="3.459"/><circle cx="220.541" cy="281.081" r="3.459"/><circle cx="229.189" cy="281.081" r="3.459"/><circle cx="246.486" cy="281.081" r="3.459"/><circle cx="255.135" cy="281.081" r="3.459"/><circle cx="272.432" cy="281.081" r="3.459"/></g><circle cx="160" cy="160" r="20" fill="#FF7A59"/><rect x="34.595" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="224.865" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="233.514" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="242.162" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="34.595" y="224.865" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="233.514" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="242.162" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="Código QR"><defs><mask id="bpq-m-pitch-3" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320"><rect width="320" height="320" fill="#fff"/><circle cx="160" cy="160" r="34" fill="#000"/></mask></defs><rect width="320" height="320" rx="16" fill="#FFFFFF"/><g fill="#0F1217" mask="url(#bpq-m-pitch-3)"><circle cx="108.108" cy="38.919" r="3.459"/><circle cx="125.405" cy="38.919" r="3.459"/><circle cx="134.054" cy="38.919" r="3.459"/><circle cx="142.703" cy="38.919" r="3.459"/><circle cx="168.649" cy="38.919" r="3.459"/><circle cx="185.946" cy="38.919" r="3.459"/><circle cx="194.595" cy="38.919" r="3.459"/><circle cx="108.108" cy="47.568" r="3.459"/><circle cx="116.757" cy="47.568" r="3.459"/><circle cx="125.405" cy="47.568" r="3.459"/><circle cx="134.054" cy="47.568" r="3.459"/><circle cx="142.703" cy="47.568" r="3.459"/><circle cx="151.351" cy="47.568" r="3.459"/><circle cx="177.297" cy="47.568" r="3.459"/><circle cx="211.892" cy="47.568" r="3.459"/><circle cx="108.108" cy="56.216" r="3.459"/><circle cx="116.757" cy="56.216" r="3.459"/><circle cx="125.405" cy="56.216" r="3.459"/><circle cx="151.351" cy="56.216" r="3.459"/><circle cx="160" cy="56.216" r="3.459"/><circle cx="177.297" cy="56.216" r="3.459"/><circle cx="194.595" cy="56.216" r="3.459"/><circle cx="203.243" cy="56.216" r="3.459"/><circle cx="125.405" cy="64.865" r="3.459"/><circle cx="134.054" cy="64.865" r="3.459"/><circle cx="160" cy="64.865" r="3.459"/><circle cx="177.297" cy="64.865" r="3.459"/><circle cx="185.946" cy="64.865" r="3.459"/><circle cx="125.405" cy="73.514" r="3.459"/><circle cx="151.351" cy="73.514" r="3.459"/><circle cx="185.946" cy="73.514" r="3.459"/><circle cx="194.595" cy="73.514" r="3.459"/><circle cx="203.243" cy="73.514" r="3.459"/><circle cx="211.892" cy="73.514" r="3.459"/><circle cx="108.108" cy="82.162" r="3.459"/><circle cx="116.757" cy="82.162" r="3.459"/><circle cx="125.405" cy="82.162" r="3.459"/><circle cx="160" cy="82.162" r="3.459"/><circle cx="177.297" cy="82.162" r="3.459"/><circle cx="185.946" cy="82.162" r="3.459"/><circle cx="211.892" cy="82.162" r="3.459"/><circle cx="108.108" cy="90.811" r="3.459"/><circle cx="125.405" cy="90.811" r="3.459"/><circle cx="142.703" cy="90.811" r="3.459"/><circle cx="160" cy="90.811" r="3.459"/><circle cx="177.297" cy="90.811" r="3.459"/><circle cx="194.595" cy="90.811" r="3.459"/><circle cx="211.892" cy="90.811" r="3.459"/><circle cx="108.108" cy="99.459" r="3.459"/><circle cx="116.757" cy="99.459" r="3.459"/><circle cx="125.405" cy="99.459" r="3.459"/><circle cx="134.054" cy="99.459" r="3.459"/><circle cx="185.946" cy="99.459" r="3.459"/><circle cx="194.595" cy="99.459" r="3.459"/><circle cx="203.243" cy="99.459" r="3.459"/><circle cx="211.892" cy="99.459" r="3.459"/><circle cx="56.216" cy="108.108" r="3.459"/><circle cx="64.865" cy="108.108" r="3.459"/><circle cx="73.514" cy="108.108" r="3.459"/><circle cx="90.811" cy="108.108" r="3.459"/><circle cx="108.108" cy="108.108" r="3.459"/><circle cx="116.757" cy="108.108" r="3.459"/><circle cx="125.405" cy="108.108" r="3.459"/><circle cx="134.054" cy="108.108" r="3.459"/><circle cx="142.703" cy="108.108" r="3.459"/><circle cx="160" cy="108.108" r="3.459"/><circle cx="168.649" cy="108.108" r="3.459"/><circle cx="203.243" cy="108.108" r="3.459"/><circle cx="211.892" cy="108.108" r="3.459"/><circle cx="220.541" cy="108.108" r="3.459"/><circle cx="229.189" cy="108.108" r="3.459"/><circle cx="237.838" cy="108.108" r="3.459"/><circle cx="263.784" cy="108.108" r="3.459"/><circle cx="272.432" cy="108.108" r="3.459"/><circle cx="281.081" cy="108.108" r="3.459"/><circle cx="56.216" cy="116.757" r="3.459"/><circle cx="64.865" cy="116.757" r="3.459"/><circle cx="82.162" cy="116.757" r="3.459"/><circle cx="99.459" cy="116.757" r="3.459"/><circle cx="108.108" cy="116.757" r="3.459"/><circle cx="116.757" cy="116.757" r="3.459"/><circle cx="134.054" cy="116.757" r="3.459"/><circle cx="151.351" cy="116.757" r="3.459"/><circle cx="168.649" cy="116.757" r="3.459"/><circle cx="177.297" cy="116.757" r="3.459"/><circle cx="185.946" cy="116.757" r="3.459"/><circle cx="194.595" cy="116.757" r="3.459"/><circle cx="203.243" cy="116.757" r="3.459"/><circle cx="220.541" cy="116.757" r="3.459"/><circle cx="229.189" cy="116.757" r="3.459"/><circle cx="237.838" cy="116.757" r="3.459"/><circle cx="246.486" cy="116.757" r="3.459"/><circle cx="281.081" cy="116.757" r="3.459"/><circle cx="38.919" cy="125.405" r="3.459"/><circle cx="47.568" cy="125.405" r="3.459"/><circle cx="82.162" cy="125.405" r="3.459"/><circle cx="90.811" cy="125.405" r="3.459"/><circle cx="99.459" cy="125.405" r="3.459"/><circle cx="116.757" cy="125.405" r="3.459"/><circle cx="160" cy="125.405" r="3.459"/><circle cx="177.297" cy="125.405" r="3.459"/><circle cx="185.946" cy="125.405" r="3.459"/><circle cx="194.595" cy="125.405" r="3.459"/><circle cx="220.541" cy="125.405" r="3.459"/><circle cx="229.189" cy="125.405" r="3.459"/><circle cx="237.838" cy="125.405" r="3.459"/><circle cx="255.135" cy="125.405" r="3.459"/><circle cx="64.865" cy="134.054" r="3.459"/><circle cx="82.162" cy="134.054" r="3.459"/><circle cx="99.459" cy="134.054" r="3.459"/><circle cx="108.108" cy="134.054" r="3.459"/><circle cx="134.054" cy="134.054" r="3.459"/><circle cx="142.703" cy="134.054" r="3.459"/><circle cx="177.297" cy="134.054" r="3.459"/><circle cx="194.595" cy="134.054" r="3.459"/><circle cx="203.243" cy="134.054" r="3.459"/><circle cx="211.892" cy="134.054" r="3.459"/><circle cx="220.541" cy="134.054" r="3.459"/><circle cx="229.189" cy="134.054" r="3.459"/><circle cx="246.486" cy="134.054" r="3.459"/><circle cx="255.135" cy="134.054" r="3.459"/><circle cx="272.432" cy="134.054" r="3.459"/><circle cx="38.919" cy="142.703" r="3.459"/><circle cx="47.568" cy="142.703" r="3.459"/><circle cx="56.216" cy="142.703" r="3.459"/><circle cx="64.865" cy="142.703" r="3.459"/><circle cx="90.811" cy="142.703" r="3.459"/><circle cx="99.459" cy="142.703" r="3.459"/><circle cx="108.108" cy="142.703" r="3.459"/><circle cx="125.405" cy="142.703" r="3.459"/><circle cx="134.054" cy="142.703" r="3.459"/><circle cx="151.351" cy="142.703" r="3.459"/><circle cx="168.649" cy="142.703" r="3.459"/><circle cx="185.946" cy="142.703" r="3.459"/><circle cx="194.595" cy="142.703" r="3.459"/><circle cx="220.541" cy="142.703" r="3.459"/><circle cx="237.838" cy="142.703" r="3.459"/><circle cx="255.135" cy="142.703" r="3.459"/><circle cx="263.784" cy="142.703" r="3.459"/><circle cx="272.432" cy="142.703" r="3.459"/><circle cx="281.081" cy="142.703" r="3.459"/><circle cx="38.919" cy="151.351" r="3.459"/><circle cx="56.216" cy="151.351" r="3.459"/><circle cx="73.514" cy="151.351" r="3.459"/><circle cx="99.459" cy="151.351" r="3.459"/><circle cx="116.757" cy="151.351" r="3.459"/><circle cx="125.405" cy="151.351" r="3.459"/><circle cx="134.054" cy="151.351" r="3.459"/><circle cx="151.351" cy="151.351" r="3.459"/><circle cx="185.946" cy="151.351" r="3.459"/><circle cx="203.243" cy="151.351" r="3.459"/><circle cx="211.892" cy="151.351" r="3.459"/><circle cx="220.541" cy="151.351" r="3.459"/><circle cx="229.189" cy="151.351" r="3.459"/><circle cx="246.486" cy="151.351" r="3.459"/><circle cx="255.135" cy="151.351" r="3.459"/><circle cx="272.432" cy="151.351" r="3.459"/><circle cx="281.081" cy="151.351" r="3.459"/><circle cx="47.568" cy="160" r="3.459"/><circle cx="64.865" cy="160" r="3.459"/><circle cx="73.514" cy="160" r="3.459"/><circle cx="82.162" cy="160" r="3.459"/><circle cx="90.811" cy="160" r="3.459"/><circle cx="99.459" cy="160" r="3.459"/><circle cx="108.108" cy="160" r="3.459"/><circle cx="116.757" cy="160" r="3.459"/><circle cx="142.703" cy="160" r="3.459"/><circle cx="151.351" cy="160" r="3.459"/><circle cx="168.649" cy="160" r="3.459"/><circle cx="177.297" cy="160" r="3.459"/><circle cx="194.595" cy="160" r="3.459"/><circle cx="229.189" cy="160" r="3.459"/><circle cx="237.838" cy="160" r="3.459"/><circle cx="47.568" cy="168.649" r="3.459"/><circle cx="56.216" cy="168.649" r="3.459"/><circle cx="82.162" cy="168.649" r="3.459"/><circle cx="108.108" cy="168.649" r="3.459"/><circle cx="125.405" cy="168.649" r="3.459"/><circle cx="151.351" cy="168.649" r="3.459"/><circle cx="203.243" cy="168.649" r="3.459"/><circle cx="229.189" cy="168.649" r="3.459"/><circle cx="246.486" cy="168.649" r="3.459"/><circle cx="255.135" cy="168.649" r="3.459"/><circle cx="272.432" cy="168.649" r="3.459"/><circle cx="38.919" cy="177.297" r="3.459"/><circle cx="73.514" cy="177.297" r="3.459"/><circle cx="82.162" cy="177.297" r="3.459"/><circle cx="90.811" cy="177.297" r="3.459"/><circle cx="108.108" cy="177.297" r="3.459"/><circle cx="134.054" cy="177.297" r="3.459"/><circle cx="142.703" cy="177.297" r="3.459"/><circle cx="151.351" cy="177.297" r="3.459"/><circle cx="160" cy="177.297" r="3.459"/><circle cx="168.649" cy="177.297" r="3.459"/><circle cx="177.297" cy="177.297" r="3.459"/><circle cx="185.946" cy="177.297" r="3.459"/><circle cx="211.892" cy="177.297" r="3.459"/><circle cx="220.541" cy="177.297" r="3.459"/><circle cx="255.135" cy="177.297" r="3.459"/><circle cx="263.784" cy="177.297" r="3.459"/><circle cx="38.919" cy="185.946" r="3.459"/><circle cx="47.568" cy="185.946" r="3.459"/><circle cx="56.216" cy="185.946" r="3.459"/><circle cx="82.162" cy="185.946" r="3.459"/><circle cx="99.459" cy="185.946" r="3.459"/><circle cx="116.757" cy="185.946" r="3.459"/><circle cx="168.649" cy="185.946" r="3.459"/><circle cx="185.946" cy="185.946" r="3.459"/><circle cx="194.595" cy="185.946" r="3.459"/><circle cx="203.243" cy="185.946" r="3.459"/><circle cx="211.892" cy="185.946" r="3.459"/><circle cx="220.541" cy="185.946" r="3.459"/><circle cx="229.189" cy="185.946" r="3.459"/><circle cx="237.838" cy="185.946" r="3.459"/><circle cx="246.486" cy="185.946" r="3.459"/><circle cx="272.432" cy="185.946" r="3.459"/><circle cx="281.081" cy="185.946" r="3.459"/><circle cx="38.919" cy="194.595" r="3.459"/><circle cx="56.216" cy="194.595" r="3.459"/><circle cx="64.865" cy="194.595" r="3.459"/><circle cx="90.811" cy="194.595" r="3.459"/><circle cx="99.459" cy="194.595" r="3.459"/><circle cx="108.108" cy="194.595" r="3.459"/><circle cx="116.757" cy="194.595" r="3.459"/><circle cx="142.703" cy="194.595" r="3.459"/><circle cx="168.649" cy="194.595" r="3.459"/><circle cx="185.946" cy="194.595" r="3.459"/><circle cx="211.892" cy="194.595" r="3.459"/><circle cx="229.189" cy="194.595" r="3.459"/><circle cx="38.919" cy="203.243" r="3.459"/><circle cx="82.162" cy="203.243" r="3.459"/><circle cx="99.459" cy="203.243" r="3.459"/><circle cx="108.108" cy="203.243" r="3.459"/><circle cx="134.054" cy="203.243" r="3.459"/><circle cx="151.351" cy="203.243" r="3.459"/><circle cx="194.595" cy="203.243" r="3.459"/><circle cx="203.243" cy="203.243" r="3.459"/><circle cx="229.189" cy="203.243" r="3.459"/><circle cx="237.838" cy="203.243" r="3.459"/><circle cx="255.135" cy="203.243" r="3.459"/><circle cx="281.081" cy="203.243" r="3.459"/><circle cx="38.919" cy="211.892" r="3.459"/><circle cx="56.216" cy="211.892" r="3.459"/><circle cx="73.514" cy="211.892" r="3.459"/><circle cx="82.162" cy="211.892" r="3.459"/><circle cx="90.811" cy="211.892" r="3.459"/><circle cx="99.459" cy="211.892" r="3.459"/><circle cx="125.405" cy="211.892" r="3.459"/><circle cx="142.703" cy="211.892" r="3.459"/><circle cx="151.351" cy="211.892" r="3.459"/><circle cx="194.595" cy="211.892" r="3.459"/><circle cx="211.892" cy="211.892" r="3.459"/><circle cx="220.541" cy="211.892" r="3.459"/><circle cx="229.189" cy="211.892" r="3.459"/><circle cx="237.838" cy="211.892" r="3.459"/><circle cx="246.486" cy="211.892" r="3.459"/><circle cx="255.135" cy="211.892" r="3.459"/><circle cx="263.784" cy="211.892" r="3.459"/><circle cx="108.108" cy="220.541" r="3.459"/><circle cx="142.703" cy="220.541" r="3.459"/><circle cx="160" cy="220.541" r="3.459"/><circle cx="168.649" cy="220.541" r="3.459"/><circle cx="185.946" cy="220.541" r="3.459"/><circle cx="211.892" cy="220.541" r="3.459"/><circle cx="246.486" cy="220.541" r="3.459"/><circle cx="255.135" cy="220.541" r="3.459"/><circle cx="281.081" cy="220.541" r="3.459"/><circle cx="116.757" cy="229.189" r="3.459"/><circle cx="134.054" cy="229.189" r="3.459"/><circle cx="151.351" cy="229.189" r="3.459"/><circle cx="177.297" cy="229.189" r="3.459"/><circle cx="194.595" cy="229.189" r="3.459"/><circle cx="203.243" cy="229.189" r="3.459"/><circle cx="211.892" cy="229.189" r="3.459"/><circle cx="229.189" cy="229.189" r="3.459"/><circle cx="246.486" cy="229.189" r="3.459"/><circle cx="125.405" cy="237.838" r="3.459"/><circle cx="134.054" cy="237.838" r="3.459"/><circle cx="151.351" cy="237.838" r="3.459"/><circle cx="203.243" cy="237.838" r="3.459"/><circle cx="211.892" cy="237.838" r="3.459"/><circle cx="246.486" cy="237.838" r="3.459"/><circle cx="255.135" cy="237.838" r="3.459"/><circle cx="108.108" cy="246.486" r="3.459"/><circle cx="116.757" cy="246.486" r="3.459"/><circle cx="151.351" cy="246.486" r="3.459"/><circle cx="160" cy="246.486" r="3.459"/><circle cx="185.946" cy="246.486" r="3.459"/><circle cx="211.892" cy="246.486" r="3.459"/><circle cx="220.541" cy="246.486" r="3.459"/><circle cx="229.189" cy="246.486" r="3.459"/><circle cx="237.838" cy="246.486" r="3.459"/><circle cx="246.486" cy="246.486" r="3.459"/><circle cx="255.135" cy="246.486" r="3.459"/><circle cx="263.784" cy="246.486" r="3.459"/><circle cx="108.108" cy="255.135" r="3.459"/><circle cx="125.405" cy="255.135" r="3.459"/><circle cx="160" cy="255.135" r="3.459"/><circle cx="177.297" cy="255.135" r="3.459"/><circle cx="185.946" cy="255.135" r="3.459"/><circle cx="203.243" cy="255.135" r="3.459"/><circle cx="211.892" cy="255.135" r="3.459"/><circle cx="220.541" cy="255.135" r="3.459"/><circle cx="237.838" cy="255.135" r="3.459"/><circle cx="108.108" cy="263.784" r="3.459"/><circle cx="116.757" cy="263.784" r="3.459"/><circle cx="125.405" cy="263.784" r="3.459"/><circle cx="142.703" cy="263.784" r="3.459"/><circle cx="168.649" cy="263.784" r="3.459"/><circle cx="177.297" cy="263.784" r="3.459"/><circle cx="203.243" cy="263.784" r="3.459"/><circle cx="211.892" cy="263.784" r="3.459"/><circle cx="220.541" cy="263.784" r="3.459"/><circle cx="229.189" cy="263.784" r="3.459"/><circle cx="237.838" cy="263.784" r="3.459"/><circle cx="246.486" cy="263.784" r="3.459"/><circle cx="272.432" cy="263.784" r="3.459"/><circle cx="116.757" cy="272.432" r="3.459"/><circle cx="125.405" cy="272.432" r="3.459"/><circle cx="142.703" cy="272.432" r="3.459"/><circle cx="160" cy="272.432" r="3.459"/><circle cx="185.946" cy="272.432" r="3.459"/><circle cx="211.892" cy="272.432" r="3.459"/><circle cx="229.189" cy="272.432" r="3.459"/><circle cx="246.486" cy="272.432" r="3.459"/><circle cx="272.432" cy="272.432" r="3.459"/><circle cx="134.054" cy="281.081" r="3.459"/><circle cx="142.703" cy="281.081" r="3.459"/><circle cx="160" cy="281.081" r="3.459"/><circle cx="168.649" cy="281.081" r="3.459"/><circle cx="185.946" cy="281.081" r="3.459"/><circle cx="229.189" cy="281.081" r="3.459"/><circle cx="246.486" cy="281.081" r="3.459"/><circle cx="263.784" cy="281.081" r="3.459"/></g><circle cx="160" cy="160" r="20" fill="#FF7A59"/><rect x="34.595" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="224.865" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="233.514" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="242.162" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="34.595" y="224.865" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="233.514" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="242.162" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="Código QR"><defs><mask id="bpq-m-pitch-4" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320"><rect width="320" height="320" fill="#fff"/><circle cx="160" cy="160" r="34" fill="#000"/></mask></defs><rect width="320" height="320" rx="16" fill="#FFFFFF"/><g fill="#0F1217" mask="url(#bpq-m-pitch-4)"><circle cx="108.108" cy="38.919" r="3.459"/><circle cx="125.405" cy="38.919" r="3.459"/><circle cx="142.703" cy="38.919" r="3.459"/><circle cx="160" cy="38.919" r="3.459"/><circle cx="185.946" cy="38.919" r="3.459"/><circle cx="194.595" cy="38.919" r="3.459"/><circle cx="108.108" cy="47.568" r="3.459"/><circle cx="116.757" cy="47.568" r="3.459"/><circle cx="125.405" cy="47.568" r="3.459"/><circle cx="134.054" cy="47.568" r="3.459"/><circle cx="142.703" cy="47.568" r="3.459"/><circle cx="151.351" cy="47.568" r="3.459"/><circle cx="168.649" cy="47.568" r="3.459"/><circle cx="108.108" cy="56.216" r="3.459"/><circle cx="116.757" cy="56.216" r="3.459"/><circle cx="125.405" cy="56.216" r="3.459"/><circle cx="151.351" cy="56.216" r="3.459"/><circle cx="160" cy="56.216" r="3.459"/><circle cx="168.649" cy="56.216" r="3.459"/><circle cx="194.595" cy="56.216" r="3.459"/><circle cx="211.892" cy="56.216" r="3.459"/><circle cx="125.405" cy="64.865" r="3.459"/><circle cx="134.054" cy="64.865" r="3.459"/><circle cx="160" cy="64.865" r="3.459"/><circle cx="177.297" cy="64.865" r="3.459"/><circle cx="185.946" cy="64.865" r="3.459"/><circle cx="125.405" cy="73.514" r="3.459"/><circle cx="185.946" cy="73.514" r="3.459"/><circle cx="194.595" cy="73.514" r="3.459"/><circle cx="203.243" cy="73.514" r="3.459"/><circle cx="211.892" cy="73.514" r="3.459"/><circle cx="108.108" cy="82.162" r="3.459"/><circle cx="116.757" cy="82.162" r="3.459"/><circle cx="151.351" cy="82.162" r="3.459"/><circle cx="177.297" cy="82.162" r="3.459"/><circle cx="185.946" cy="82.162" r="3.459"/><circle cx="211.892" cy="82.162" r="3.459"/><circle cx="108.108" cy="90.811" r="3.459"/><circle cx="125.405" cy="90.811" r="3.459"/><circle cx="142.703" cy="90.811" r="3.459"/><circle cx="160" cy="90.811" r="3.459"/><circle cx="177.297" cy="90.811" r="3.459"/><circle cx="194.595" cy="90.811" r="3.459"/><circle cx="211.892" cy="90.811" r="3.459"/><circle cx="108.108" cy="99.459" r="3.459"/><circle cx="125.405" cy="99.459" r="3.459"/><circle cx="134.054" cy="99.459" r="3.459"/><circle cx="151.351" cy="99.459" r="3.459"/><circle cx="185.946" cy="99.459" r="3.459"/><circle cx="194.595" cy="99.459" r="3.459"/><circle cx="203.243" cy="99.459" r="3.459"/><circle cx="211.892" cy="99.459" r="3.459"/><circle cx="56.216" cy="108.108" r="3.459"/><circle cx="64.865" cy="108.108" r="3.459"/><circle cx="73.514" cy="108.108" r="3.459"/><circle cx="90.811" cy="108.108" r="3.459"/><circle cx="108.108" cy="108.108" r="3.459"/><circle cx="116.757" cy="108.108" r="3.459"/><circle cx="125.405" cy="108.108" r="3.459"/><circle cx="134.054" cy="108.108" r="3.459"/><circle cx="142.703" cy="108.108" r="3.459"/><circle cx="151.351" cy="108.108" r="3.459"/><circle cx="168.649" cy="108.108" r="3.459"/><circle cx="177.297" cy="108.108" r="3.459"/><circle cx="203.243" cy="108.108" r="3.459"/><circle cx="211.892" cy="108.108" r="3.459"/><circle cx="220.541" cy="108.108" r="3.459"/><circle cx="229.189" cy="108.108" r="3.459"/><circle cx="237.838" cy="108.108" r="3.459"/><circle cx="263.784" cy="108.108" r="3.459"/><circle cx="272.432" cy="108.108" r="3.459"/><circle cx="281.081" cy="108.108" r="3.459"/><circle cx="47.568" cy="116.757" r="3.459"/><circle cx="56.216" cy="116.757" r="3.459"/><circle cx="64.865" cy="116.757" r="3.459"/><circle cx="99.459" cy="116.757" r="3.459"/><circle cx="116.757" cy="116.757" r="3.459"/><circle cx="134.054" cy="116.757" r="3.459"/><circle cx="142.703" cy="116.757" r="3.459"/><circle cx="151.351" cy="116.757" r="3.459"/><circle cx="185.946" cy="116.757" r="3.459"/><circle cx="194.595" cy="116.757" r="3.459"/><circle cx="203.243" cy="116.757" r="3.459"/><circle cx="220.541" cy="116.757" r="3.459"/><circle cx="229.189" cy="116.757" r="3.459"/><circle cx="237.838" cy="116.757" r="3.459"/><circle cx="246.486" cy="116.757" r="3.459"/><circle cx="281.081" cy="116.757" r="3.459"/><circle cx="38.919" cy="125.405" r="3.459"/><circle cx="47.568" cy="125.405" r="3.459"/><circle cx="56.216" cy="125.405" r="3.459"/><circle cx="82.162" cy="125.405" r="3.459"/><circle cx="90.811" cy="125.405" r="3.459"/><circle cx="116.757" cy="125.405" r="3.459"/><circle cx="134.054" cy="125.405" r="3.459"/><circle cx="160" cy="125.405" r="3.459"/><circle cx="185.946" cy="125.405" r="3.459"/><circle cx="194.595" cy="125.405" r="3.459"/><circle cx="220.541" cy="125.405" r="3.459"/><circle cx="229.189" cy="125.405" r="3.459"/><circle cx="237.838" cy="125.405" r="3.459"/><circle cx="255.135" cy="125.405" r="3.459"/><circle cx="56.216" cy="134.054" r="3.459"/><circle cx="82.162" cy="134.054" r="3.459"/><circle cx="99.459" cy="134.054" r="3.459"/><circle cx="142.703" cy="134.054" r="3.459"/><circle cx="168.649" cy="134.054" r="3.459"/><circle cx="177.297" cy="134.054" r="3.459"/><circle cx="194.595" cy="134.054" r="3.459"/><circle cx="203.243" cy="134.054" r="3.459"/><circle cx="211.892" cy="134.054" r="3.459"/><circle cx="220.541" cy="134.054" r="3.459"/><circle cx="229.189" cy="134.054" r="3.459"/><circle cx="246.486" cy="134.054" r="3.459"/><circle cx="255.135" cy="134.054" r="3.459"/><circle cx="272.432" cy="134.054" r="3.459"/><circle cx="38.919" cy="142.703" r="3.459"/><circle cx="47.568" cy="142.703" r="3.459"/><circle cx="56.216" cy="142.703" r="3.459"/><circle cx="64.865" cy="142.703" r="3.459"/><circle cx="90.811" cy="142.703" r="3.459"/><circle cx="99.459" cy="142.703" r="3.459"/><circle cx="108.108" cy="142.703" r="3.459"/><circle cx="125.405" cy="142.703" r="3.459"/><circle cx="151.351" cy="142.703" r="3.459"/><circle cx="185.946" cy="142.703" r="3.459"/><circle cx="194.595" cy="142.703" r="3.459"/><circle cx="220.541" cy="142.703" r="3.459"/><circle cx="237.838" cy="142.703" r="3.459"/><circle cx="255.135" cy="142.703" r="3.459"/><circle cx="263.784" cy="142.703" r="3.459"/><circle cx="272.432" cy="142.703" r="3.459"/><circle cx="281.081" cy="142.703" r="3.459"/><circle cx="38.919" cy="151.351" r="3.459"/><circle cx="56.216" cy="151.351" r="3.459"/><circle cx="99.459" cy="151.351" r="3.459"/><circle cx="116.757" cy="151.351" r="3.459"/><circle cx="125.405" cy="151.351" r="3.459"/><circle cx="134.054" cy="151.351" r="3.459"/><circle cx="151.351" cy="151.351" r="3.459"/><circle cx="185.946" cy="151.351" r="3.459"/><circle cx="203.243" cy="151.351" r="3.459"/><circle cx="211.892" cy="151.351" r="3.459"/><circle cx="220.541" cy="151.351" r="3.459"/><circle cx="229.189" cy="151.351" r="3.459"/><circle cx="246.486" cy="151.351" r="3.459"/><circle cx="255.135" cy="151.351" r="3.459"/><circle cx="272.432" cy="151.351" r="3.459"/><circle cx="281.081" cy="151.351" r="3.459"/><circle cx="38.919" cy="160" r="3.459"/><circle cx="64.865" cy="160" r="3.459"/><circle cx="73.514" cy="160" r="3.459"/><circle cx="90.811" cy="160" r="3.459"/><circle cx="99.459" cy="160" r="3.459"/><circle cx="108.108" cy="160" r="3.459"/><circle cx="116.757" cy="160" r="3.459"/><circle cx="142.703" cy="160" r="3.459"/><circle cx="151.351" cy="160" r="3.459"/><circle cx="168.649" cy="160" r="3.459"/><circle cx="177.297" cy="160" r="3.459"/><circle cx="229.189" cy="160" r="3.459"/><circle cx="237.838" cy="160" r="3.459"/><circle cx="38.919" cy="168.649" r="3.459"/><circle cx="47.568" cy="168.649" r="3.459"/><circle cx="56.216" cy="168.649" r="3.459"/><circle cx="73.514" cy="168.649" r="3.459"/><circle cx="82.162" cy="168.649" r="3.459"/><circle cx="108.108" cy="168.649" r="3.459"/><circle cx="116.757" cy="168.649" r="3.459"/><circle cx="125.405" cy="168.649" r="3.459"/><circle cx="151.351" cy="168.649" r="3.459"/><circle cx="160" cy="168.649" r="3.459"/><circle cx="203.243" cy="168.649" r="3.459"/><circle cx="229.189" cy="168.649" r="3.459"/><circle cx="246.486" cy="168.649" r="3.459"/><circle cx="255.135" cy="168.649" r="3.459"/><circle cx="272.432" cy="168.649" r="3.459"/><circle cx="38.919" cy="177.297" r="3.459"/><circle cx="47.568" cy="177.297" r="3.459"/><circle cx="64.865" cy="177.297" r="3.459"/><circle cx="82.162" cy="177.297" r="3.459"/><circle cx="90.811" cy="177.297" r="3.459"/><circle cx="125.405" cy="177.297" r="3.459"/><circle cx="134.054" cy="177.297" r="3.459"/><circle cx="151.351" cy="177.297" r="3.459"/><circle cx="168.649" cy="177.297" r="3.459"/><circle cx="177.297" cy="177.297" r="3.459"/><circle cx="194.595" cy="177.297" r="3.459"/><circle cx="211.892" cy="177.297" r="3.459"/><circle cx="220.541" cy="177.297" r="3.459"/><circle cx="255.135" cy="177.297" r="3.459"/><circle cx="263.784" cy="177.297" r="3.459"/><circle cx="38.919" cy="185.946" r="3.459"/><circle cx="56.216" cy="185.946" r="3.459"/><circle cx="82.162" cy="185.946" r="3.459"/><circle cx="99.459" cy="185.946" r="3.459"/><circle cx="116.757" cy="185.946" r="3.459"/><circle cx="125.405" cy="185.946" r="3.459"/><circle cx="185.946" cy="185.946" r="3.459"/><circle cx="194.595" cy="185.946" r="3.459"/><circle cx="203.243" cy="185.946" r="3.459"/><circle cx="211.892" cy="185.946" r="3.459"/><circle cx="220.541" cy="185.946" r="3.459"/><circle cx="229.189" cy="185.946" r="3.459"/><circle cx="237.838" cy="185.946" r="3.459"/><circle cx="246.486" cy="185.946" r="3.459"/><circle cx="272.432" cy="185.946" r="3.459"/><circle cx="281.081" cy="185.946" r="3.459"/><circle cx="38.919" cy="194.595" r="3.459"/><circle cx="56.216" cy="194.595" r="3.459"/><circle cx="64.865" cy="194.595" r="3.459"/><circle cx="90.811" cy="194.595" r="3.459"/><circle cx="99.459" cy="194.595" r="3.459"/><circle cx="116.757" cy="194.595" r="3.459"/><circle cx="168.649" cy="194.595" r="3.459"/><circle cx="185.946" cy="194.595" r="3.459"/><circle cx="211.892" cy="194.595" r="3.459"/><circle cx="229.189" cy="194.595" r="3.459"/><circle cx="38.919" cy="203.243" r="3.459"/><circle cx="82.162" cy="203.243" r="3.459"/><circle cx="99.459" cy="203.243" r="3.459"/><circle cx="108.108" cy="203.243" r="3.459"/><circle cx="151.351" cy="203.243" r="3.459"/><circle cx="177.297" cy="203.243" r="3.459"/><circle cx="194.595" cy="203.243" r="3.459"/><circle cx="203.243" cy="203.243" r="3.459"/><circle cx="229.189" cy="203.243" r="3.459"/><circle cx="237.838" cy="203.243" r="3.459"/><circle cx="255.135" cy="203.243" r="3.459"/><circle cx="281.081" cy="203.243" r="3.459"/><circle cx="38.919" cy="211.892" r="3.459"/><circle cx="56.216" cy="211.892" r="3.459"/><circle cx="73.514" cy="211.892" r="3.459"/><circle cx="82.162" cy="211.892" r="3.459"/><circle cx="90.811" cy="211.892" r="3.459"/><circle cx="125.405" cy="211.892" r="3.459"/><circle cx="142.703" cy="211.892" r="3.459"/><circle cx="151.351" cy="211.892" r="3.459"/><circle cx="168.649" cy="211.892" r="3.459"/><circle cx="194.595" cy="211.892" r="3.459"/><circle cx="211.892" cy="211.892" r="3.459"/><circle cx="220.541" cy="211.892" r="3.459"/><circle cx="229.189" cy="211.892" r="3.459"/><circle cx="237.838" cy="211.892" r="3.459"/><circle cx="246.486" cy="211.892" r="3.459"/><circle cx="255.135" cy="211.892" r="3.459"/><circle cx="263.784" cy="211.892" r="3.459"/><circle cx="108.108" cy="220.541" r="3.459"/><circle cx="116.757" cy="220.541" r="3.459"/><circle cx="142.703" cy="220.541" r="3.459"/><circle cx="151.351" cy="220.541" r="3.459"/><circle cx="160" cy="220.541" r="3.459"/><circle cx="168.649" cy="220.541" r="3.459"/><circle cx="211.892" cy="220.541" r="3.459"/><circle cx="246.486" cy="220.541" r="3.459"/><circle cx="255.135" cy="220.541" r="3.459"/><circle cx="281.081" cy="220.541" r="3.459"/><circle cx="134.054" cy="229.189" r="3.459"/><circle cx="151.351" cy="229.189" r="3.459"/><circle cx="160" cy="229.189" r="3.459"/><circle cx="177.297" cy="229.189" r="3.459"/><circle cx="185.946" cy="229.189" r="3.459"/><circle cx="203.243" cy="229.189" r="3.459"/><circle cx="211.892" cy="229.189" r="3.459"/><circle cx="229.189" cy="229.189" r="3.459"/><circle cx="246.486" cy="229.189" r="3.459"/><circle cx="134.054" cy="237.838" r="3.459"/><circle cx="151.351" cy="237.838" r="3.459"/><circle cx="185.946" cy="237.838" r="3.459"/><circle cx="194.595" cy="237.838" r="3.459"/><circle cx="203.243" cy="237.838" r="3.459"/><circle cx="211.892" cy="237.838" r="3.459"/><circle cx="246.486" cy="237.838" r="3.459"/><circle cx="255.135" cy="237.838" r="3.459"/><circle cx="108.108" cy="246.486" r="3.459"/><circle cx="116.757" cy="246.486" r="3.459"/><circle cx="125.405" cy="246.486" r="3.459"/><circle cx="151.351" cy="246.486" r="3.459"/><circle cx="177.297" cy="246.486" r="3.459"/><circle cx="185.946" cy="246.486" r="3.459"/><circle cx="211.892" cy="246.486" r="3.459"/><circle cx="220.541" cy="246.486" r="3.459"/><circle cx="229.189" cy="246.486" r="3.459"/><circle cx="237.838" cy="246.486" r="3.459"/><circle cx="246.486" cy="246.486" r="3.459"/><circle cx="255.135" cy="246.486" r="3.459"/><circle cx="263.784" cy="246.486" r="3.459"/><circle cx="108.108" cy="255.135" r="3.459"/><circle cx="125.405" cy="255.135" r="3.459"/><circle cx="160" cy="255.135" r="3.459"/><circle cx="168.649" cy="255.135" r="3.459"/><circle cx="177.297" cy="255.135" r="3.459"/><circle cx="185.946" cy="255.135" r="3.459"/><circle cx="203.243" cy="255.135" r="3.459"/><circle cx="211.892" cy="255.135" r="3.459"/><circle cx="220.541" cy="255.135" r="3.459"/><circle cx="237.838" cy="255.135" r="3.459"/><circle cx="108.108" cy="263.784" r="3.459"/><circle cx="116.757" cy="263.784" r="3.459"/><circle cx="125.405" cy="263.784" r="3.459"/><circle cx="168.649" cy="263.784" r="3.459"/><circle cx="203.243" cy="263.784" r="3.459"/><circle cx="211.892" cy="263.784" r="3.459"/><circle cx="220.541" cy="263.784" r="3.459"/><circle cx="229.189" cy="263.784" r="3.459"/><circle cx="237.838" cy="263.784" r="3.459"/><circle cx="246.486" cy="263.784" r="3.459"/><circle cx="272.432" cy="263.784" r="3.459"/><circle cx="116.757" cy="272.432" r="3.459"/><circle cx="125.405" cy="272.432" r="3.459"/><circle cx="134.054" cy="272.432" r="3.459"/><circle cx="160" cy="272.432" r="3.459"/><circle cx="168.649" cy="272.432" r="3.459"/><circle cx="177.297" cy="272.432" r="3.459"/><circle cx="185.946" cy="272.432" r="3.459"/><circle cx="211.892" cy="272.432" r="3.459"/><circle cx="229.189" cy="272.432" r="3.459"/><circle cx="246.486" cy="272.432" r="3.459"/><circle cx="272.432" cy="272.432" r="3.459"/><circle cx="134.054" cy="281.081" r="3.459"/><circle cx="142.703" cy="281.081" r="3.459"/><circle cx="160" cy="281.081" r="3.459"/><circle cx="185.946" cy="281.081" r="3.459"/><circle cx="229.189" cy="281.081" r="3.459"/><circle cx="246.486" cy="281.081" r="3.459"/><circle cx="263.784" cy="281.081" r="3.459"/></g><circle cx="160" cy="160" r="20" fill="#FF7A59"/><rect x="34.595" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="224.865" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="233.514" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="242.162" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="34.595" y="224.865" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="233.514" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="242.162" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="Código QR"><defs><mask id="bpq-m-pitch-5" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320"><rect width="320" height="320" fill="#fff"/><circle cx="160" cy="160" r="34" fill="#000"/></mask></defs><rect width="320" height="320" rx="16" fill="#FFFFFF"/><g fill="#0F1217" mask="url(#bpq-m-pitch-5)"><circle cx="108.108" cy="38.919" r="3.459"/><circle cx="142.703" cy="38.919" r="3.459"/><circle cx="160" cy="38.919" r="3.459"/><circle cx="168.649" cy="38.919" r="3.459"/><circle cx="185.946" cy="38.919" r="3.459"/><circle cx="194.595" cy="38.919" r="3.459"/><circle cx="108.108" cy="47.568" r="3.459"/><circle cx="116.757" cy="47.568" r="3.459"/><circle cx="125.405" cy="47.568" r="3.459"/><circle cx="142.703" cy="47.568" r="3.459"/><circle cx="151.351" cy="47.568" r="3.459"/><circle cx="177.297" cy="47.568" r="3.459"/><circle cx="211.892" cy="47.568" r="3.459"/><circle cx="108.108" cy="56.216" r="3.459"/><circle cx="116.757" cy="56.216" r="3.459"/><circle cx="125.405" cy="56.216" r="3.459"/><circle cx="134.054" cy="56.216" r="3.459"/><circle cx="142.703" cy="56.216" r="3.459"/><circle cx="151.351" cy="56.216" r="3.459"/><circle cx="160" cy="56.216" r="3.459"/><circle cx="177.297" cy="56.216" r="3.459"/><circle cx="194.595" cy="56.216" r="3.459"/><circle cx="211.892" cy="56.216" r="3.459"/><circle cx="125.405" cy="64.865" r="3.459"/><circle cx="134.054" cy="64.865" r="3.459"/><circle cx="160" cy="64.865" r="3.459"/><circle cx="177.297" cy="64.865" r="3.459"/><circle cx="185.946" cy="64.865" r="3.459"/><circle cx="125.405" cy="73.514" r="3.459"/><circle cx="185.946" cy="73.514" r="3.459"/><circle cx="194.595" cy="73.514" r="3.459"/><circle cx="203.243" cy="73.514" r="3.459"/><circle cx="211.892" cy="73.514" r="3.459"/><circle cx="108.108" cy="82.162" r="3.459"/><circle cx="116.757" cy="82.162" r="3.459"/><circle cx="177.297" cy="82.162" r="3.459"/><circle cx="185.946" cy="82.162" r="3.459"/><circle cx="211.892" cy="82.162" r="3.459"/><circle cx="108.108" cy="90.811" r="3.459"/><circle cx="125.405" cy="90.811" r="3.459"/><circle cx="142.703" cy="90.811" r="3.459"/><circle cx="160" cy="90.811" r="3.459"/><circle cx="177.297" cy="90.811" r="3.459"/><circle cx="194.595" cy="90.811" r="3.459"/><circle cx="211.892" cy="90.811" r="3.459"/><circle cx="108.108" cy="99.459" r="3.459"/><circle cx="116.757" cy="99.459" r="3.459"/><circle cx="134.054" cy="99.459" r="3.459"/><circle cx="151.351" cy="99.459" r="3.459"/><circle cx="185.946" cy="99.459" r="3.459"/><circle cx="194.595" cy="99.459" r="3.459"/><circle cx="203.243" cy="99.459" r="3.459"/><circle cx="211.892" cy="99.459" r="3.459"/><circle cx="56.216" cy="108.108" r="3.459"/><circle cx="64.865" cy="108.108" r="3.459"/><circle cx="73.514" cy="108.108" r="3.459"/><circle cx="90.811" cy="108.108" r="3.459"/><circle cx="108.108" cy="108.108" r="3.459"/><circle cx="116.757" cy="108.108" r="3.459"/><circle cx="125.405" cy="108.108" r="3.459"/><circle cx="134.054" cy="108.108" r="3.459"/><circle cx="142.703" cy="108.108" r="3.459"/><circle cx="168.649" cy="108.108" r="3.459"/><circle cx="203.243" cy="108.108" r="3.459"/><circle cx="211.892" cy="108.108" r="3.459"/><circle cx="220.541" cy="108.108" r="3.459"/><circle cx="229.189" cy="108.108" r="3.459"/><circle cx="237.838" cy="108.108" r="3.459"/><circle cx="263.784" cy="108.108" r="3.459"/><circle cx="272.432" cy="108.108" r="3.459"/><circle cx="281.081" cy="108.108" r="3.459"/><circle cx="47.568" cy="116.757" r="3.459"/><circle cx="56.216" cy="116.757" r="3.459"/><circle cx="99.459" cy="116.757" r="3.459"/><circle cx="116.757" cy="116.757" r="3.459"/><circle cx="142.703" cy="116.757" r="3.459"/><circle cx="151.351" cy="116.757" r="3.459"/><circle cx="168.649" cy="116.757" r="3.459"/><circle cx="177.297" cy="116.757" r="3.459"/><circle cx="185.946" cy="116.757" r="3.459"/><circle cx="194.595" cy="116.757" r="3.459"/><circle cx="203.243" cy="116.757" r="3.459"/><circle cx="220.541" cy="116.757" r="3.459"/><circle cx="229.189" cy="116.757" r="3.459"/><circle cx="237.838" cy="116.757" r="3.459"/><circle cx="246.486" cy="116.757" r="3.459"/><circle cx="281.081" cy="116.757" r="3.459"/><circle cx="38.919" cy="125.405" r="3.459"/><circle cx="47.568" cy="125.405" r="3.459"/><circle cx="64.865" cy="125.405" r="3.459"/><circle cx="82.162" cy="125.405" r="3.459"/><circle cx="90.811" cy="125.405" r="3.459"/><circle cx="108.108" cy="125.405" r="3.459"/><circle cx="116.757" cy="125.405" r="3.459"/><circle cx="160" cy="125.405" r="3.459"/><circle cx="168.649" cy="125.405" r="3.459"/><circle cx="185.946" cy="125.405" r="3.459"/><circle cx="194.595" cy="125.405" r="3.459"/><circle cx="220.541" cy="125.405" r="3.459"/><circle cx="229.189" cy="125.405" r="3.459"/><circle cx="237.838" cy="125.405" r="3.459"/><circle cx="255.135" cy="125.405" r="3.459"/><circle cx="64.865" cy="134.054" r="3.459"/><circle cx="82.162" cy="134.054" r="3.459"/><circle cx="108.108" cy="134.054" r="3.459"/><circle cx="134.054" cy="134.054" r="3.459"/><circle cx="194.595" cy="134.054" r="3.459"/><circle cx="203.243" cy="134.054" r="3.459"/><circle cx="211.892" cy="134.054" r="3.459"/><circle cx="220.541" cy="134.054" r="3.459"/><circle cx="229.189" cy="134.054" r="3.459"/><circle cx="246.486" cy="134.054" r="3.459"/><circle cx="255.135" cy="134.054" r="3.459"/><circle cx="272.432" cy="134.054" r="3.459"/><circle cx="38.919" cy="142.703" r="3.459"/><circle cx="47.568" cy="142.703" r="3.459"/><circle cx="56.216" cy="142.703" r="3.459"/><circle cx="64.865" cy="142.703" r="3.459"/><circle cx="90.811" cy="142.703" r="3.459"/><circle cx="99.459" cy="142.703" r="3.459"/><circle cx="108.108" cy="142.703" r="3.459"/><circle cx="125.405" cy="142.703" r="3.459"/><circle cx="134.054" cy="142.703" r="3.459"/><circle cx="151.351" cy="142.703" r="3.459"/><circle cx="168.649" cy="142.703" r="3.459"/><circle cx="185.946" cy="142.703" r="3.459"/><circle cx="194.595" cy="142.703" r="3.459"/><circle cx="220.541" cy="142.703" r="3.459"/><circle cx="237.838" cy="142.703" r="3.459"/><circle cx="255.135" cy="142.703" r="3.459"/><circle cx="263.784" cy="142.703" r="3.459"/><circle cx="272.432" cy="142.703" r="3.459"/><circle cx="281.081" cy="142.703" r="3.459"/><circle cx="56.216" cy="151.351" r="3.459"/><circle cx="99.459" cy="151.351" r="3.459"/><circle cx="125.405" cy="151.351" r="3.459"/><circle cx="134.054" cy="151.351" r="3.459"/><circle cx="185.946" cy="151.351" r="3.459"/><circle cx="203.243" cy="151.351" r="3.459"/><circle cx="211.892" cy="151.351" r="3.459"/><circle cx="220.541" cy="151.351" r="3.459"/><circle cx="229.189" cy="151.351" r="3.459"/><circle cx="246.486" cy="151.351" r="3.459"/><circle cx="255.135" cy="151.351" r="3.459"/><circle cx="272.432" cy="151.351" r="3.459"/><circle cx="281.081" cy="151.351" r="3.459"/><circle cx="64.865" cy="160" r="3.459"/><circle cx="90.811" cy="160" r="3.459"/><circle cx="99.459" cy="160" r="3.459"/><circle cx="108.108" cy="160" r="3.459"/><circle cx="116.757" cy="160" r="3.459"/><circle cx="125.405" cy="160" r="3.459"/><circle cx="142.703" cy="160" r="3.459"/><circle cx="168.649" cy="160" r="3.459"/><circle cx="177.297" cy="160" r="3.459"/><circle cx="229.189" cy="160" r="3.459"/><circle cx="237.838" cy="160" r="3.459"/><circle cx="47.568" cy="168.649" r="3.459"/><circle cx="56.216" cy="168.649" r="3.459"/><circle cx="82.162" cy="168.649" r="3.459"/><circle cx="108.108" cy="168.649" r="3.459"/><circle cx="116.757" cy="168.649" r="3.459"/><circle cx="185.946" cy="168.649" r="3.459"/><circle cx="194.595" cy="168.649" r="3.459"/><circle cx="203.243" cy="168.649" r="3.459"/><circle cx="229.189" cy="168.649" r="3.459"/><circle cx="246.486" cy="168.649" r="3.459"/><circle cx="255.135" cy="168.649" r="3.459"/><circle cx="272.432" cy="168.649" r="3.459"/><circle cx="64.865" cy="177.297" r="3.459"/><circle cx="73.514" cy="177.297" r="3.459"/><circle cx="90.811" cy="177.297" r="3.459"/><circle cx="125.405" cy="177.297" r="3.459"/><circle cx="134.054" cy="177.297" r="3.459"/><circle cx="142.703" cy="177.297" r="3.459"/><circle cx="151.351" cy="177.297" r="3.459"/><circle cx="160" cy="177.297" r="3.459"/><circle cx="168.649" cy="177.297" r="3.459"/><circle cx="185.946" cy="177.297" r="3.459"/><circle cx="194.595" cy="177.297" r="3.459"/><circle cx="211.892" cy="177.297" r="3.459"/><circle cx="220.541" cy="177.297" r="3.459"/><circle cx="255.135" cy="177.297" r="3.459"/><circle cx="263.784" cy="177.297" r="3.459"/><circle cx="38.919" cy="185.946" r="3.459"/><circle cx="82.162" cy="185.946" r="3.459"/><circle cx="116.757" cy="185.946" r="3.459"/><circle cx="134.054" cy="185.946" r="3.459"/><circle cx="160" cy="185.946" r="3.459"/><circle cx="168.649" cy="185.946" r="3.459"/><circle cx="177.297" cy="185.946" r="3.459"/><circle cx="185.946" cy="185.946" r="3.459"/><circle cx="194.595" cy="185.946" r="3.459"/><circle cx="203.243" cy="185.946" r="3.459"/><circle cx="211.892" cy="185.946" r="3.459"/><circle cx="220.541" cy="185.946" r="3.459"/><circle cx="229.189" cy="185.946" r="3.459"/><circle cx="237.838" cy="185.946" r="3.459"/><circle cx="246.486" cy="185.946" r="3.459"/><circle cx="272.432" cy="185.946" r="3.459"/><circle cx="281.081" cy="185.946" r="3.459"/><circle cx="38.919" cy="194.595" r="3.459"/><circle cx="90.811" cy="194.595" r="3.459"/><circle cx="116.757" cy="194.595" r="3.459"/><circle cx="134.054" cy="194.595" r="3.459"/><circle cx="168.649" cy="194.595" r="3.459"/><circle cx="177.297" cy="194.595" r="3.459"/><circle cx="185.946" cy="194.595" r="3.459"/><circle cx="211.892" cy="194.595" r="3.459"/><circle cx="229.189" cy="194.595" r="3.459"/><circle cx="38.919" cy="203.243" r="3.459"/><circle cx="56.216" cy="203.243" r="3.459"/><circle cx="82.162" cy="203.243" r="3.459"/><circle cx="99.459" cy="203.243" r="3.459"/><circle cx="108.108" cy="203.243" r="3.459"/><circle cx="151.351" cy="203.243" r="3.459"/><circle cx="177.297" cy="203.243" r="3.459"/><circle cx="194.595" cy="203.243" r="3.459"/><circle cx="203.243" cy="203.243" r="3.459"/><circle cx="229.189" cy="203.243" r="3.459"/><circle cx="237.838" cy="203.243" r="3.459"/><circle cx="255.135" cy="203.243" r="3.459"/><circle cx="281.081" cy="203.243" r="3.459"/><circle cx="38.919" cy="211.892" r="3.459"/><circle cx="73.514" cy="211.892" r="3.459"/><circle cx="82.162" cy="211.892" r="3.459"/><circle cx="90.811" cy="211.892" r="3.459"/><circle cx="99.459" cy="211.892" r="3.459"/><circle cx="125.405" cy="211.892" r="3.459"/><circle cx="142.703" cy="211.892" r="3.459"/><circle cx="151.351" cy="211.892" r="3.459"/><circle cx="194.595" cy="211.892" r="3.459"/><circle cx="211.892" cy="211.892" r="3.459"/><circle cx="220.541" cy="211.892" r="3.459"/><circle cx="229.189" cy="211.892" r="3.459"/><circle cx="237.838" cy="211.892" r="3.459"/><circle cx="246.486" cy="211.892" r="3.459"/><circle cx="255.135" cy="211.892" r="3.459"/><circle cx="263.784" cy="211.892" r="3.459"/><circle cx="108.108" cy="220.541" r="3.459"/><circle cx="116.757" cy="220.541" r="3.459"/><circle cx="142.703" cy="220.541" r="3.459"/><circle cx="151.351" cy="220.541" r="3.459"/><circle cx="160" cy="220.541" r="3.459"/><circle cx="168.649" cy="220.541" r="3.459"/><circle cx="185.946" cy="220.541" r="3.459"/><circle cx="211.892" cy="220.541" r="3.459"/><circle cx="246.486" cy="220.541" r="3.459"/><circle cx="255.135" cy="220.541" r="3.459"/><circle cx="281.081" cy="220.541" r="3.459"/><circle cx="116.757" cy="229.189" r="3.459"/><circle cx="134.054" cy="229.189" r="3.459"/><circle cx="160" cy="229.189" r="3.459"/><circle cx="177.297" cy="229.189" r="3.459"/><circle cx="194.595" cy="229.189" r="3.459"/><circle cx="203.243" cy="229.189" r="3.459"/><circle cx="211.892" cy="229.189" r="3.459"/><circle cx="229.189" cy="229.189" r="3.459"/><circle cx="246.486" cy="229.189" r="3.459"/><circle cx="116.757" cy="237.838" r="3.459"/><circle cx="125.405" cy="237.838" r="3.459"/><circle cx="134.054" cy="237.838" r="3.459"/><circle cx="185.946" cy="237.838" r="3.459"/><circle cx="203.243" cy="237.838" r="3.459"/><circle cx="211.892" cy="237.838" r="3.459"/><circle cx="246.486" cy="237.838" r="3.459"/><circle cx="255.135" cy="237.838" r="3.459"/><circle cx="108.108" cy="246.486" r="3.459"/><circle cx="116.757" cy="246.486" r="3.459"/><circle cx="151.351" cy="246.486" r="3.459"/><circle cx="160" cy="246.486" r="3.459"/><circle cx="177.297" cy="246.486" r="3.459"/><circle cx="194.595" cy="246.486" r="3.459"/><circle cx="211.892" cy="246.486" r="3.459"/><circle cx="220.541" cy="246.486" r="3.459"/><circle cx="229.189" cy="246.486" r="3.459"/><circle cx="237.838" cy="246.486" r="3.459"/><circle cx="246.486" cy="246.486" r="3.459"/><circle cx="255.135" cy="246.486" r="3.459"/><circle cx="263.784" cy="246.486" r="3.459"/><circle cx="108.108" cy="255.135" r="3.459"/><circle cx="125.405" cy="255.135" r="3.459"/><circle cx="160" cy="255.135" r="3.459"/><circle cx="168.649" cy="255.135" r="3.459"/><circle cx="185.946" cy="255.135" r="3.459"/><circle cx="203.243" cy="255.135" r="3.459"/><circle cx="211.892" cy="255.135" r="3.459"/><circle cx="220.541" cy="255.135" r="3.459"/><circle cx="237.838" cy="255.135" r="3.459"/><circle cx="108.108" cy="263.784" r="3.459"/><circle cx="116.757" cy="263.784" r="3.459"/><circle cx="125.405" cy="263.784" r="3.459"/><circle cx="142.703" cy="263.784" r="3.459"/><circle cx="177.297" cy="263.784" r="3.459"/><circle cx="203.243" cy="263.784" r="3.459"/><circle cx="211.892" cy="263.784" r="3.459"/><circle cx="220.541" cy="263.784" r="3.459"/><circle cx="229.189" cy="263.784" r="3.459"/><circle cx="237.838" cy="263.784" r="3.459"/><circle cx="246.486" cy="263.784" r="3.459"/><circle cx="272.432" cy="263.784" r="3.459"/><circle cx="116.757" cy="272.432" r="3.459"/><circle cx="125.405" cy="272.432" r="3.459"/><circle cx="134.054" cy="272.432" r="3.459"/><circle cx="160" cy="272.432" r="3.459"/><circle cx="168.649" cy="272.432" r="3.459"/><circle cx="177.297" cy="272.432" r="3.459"/><circle cx="185.946" cy="272.432" r="3.459"/><circle cx="211.892" cy="272.432" r="3.459"/><circle cx="229.189" cy="272.432" r="3.459"/><circle cx="246.486" cy="272.432" r="3.459"/><circle cx="272.432" cy="272.432" r="3.459"/><circle cx="134.054" cy="281.081" r="3.459"/><circle cx="142.703" cy="281.081" r="3.459"/><circle cx="160" cy="281.081" r="3.459"/><circle cx="168.649" cy="281.081" r="3.459"/><circle cx="185.946" cy="281.081" r="3.459"/><circle cx="229.189" cy="281.081" r="3.459"/><circle cx="246.486" cy="281.081" r="3.459"/><circle cx="263.784" cy="281.081" r="3.459"/></g><circle cx="160" cy="160" r="20" fill="#FF7A59"/><rect x="34.595" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="224.865" y="34.595" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="233.514" y="43.243" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="242.162" y="51.892" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/><rect x="34.595" y="224.865" width="60.541" height="60.541" rx="18.162" fill="#2A2236"/><rect x="43.243" y="233.514" width="43.243" height="43.243" rx="12.108" fill="#FFFFFF"/><rect x="51.892" y="242.162" width="25.946" height="25.946" rx="7.784" fill="#2A2236"/></svg></div>
+                <div class="qr-timer" id="qrTimer">10</div>
+            </div>
+            <div class="qr-points">
+                <div class="pt reveal d3"><span data-edit>La entrada es un <b>QR vivo que cambia cada 10 segundos</b>. El pantallazo que mandaron por WhatsApp muere antes de llegar a la fila.</span></div>
+                <div class="pt reveal d4"><span data-edit>Cada entrada pasa <b>una sola vez</b> — aunque tengas cinco puertas escaneando al tiempo, la segunda pasada rebota.</span></div>
+                <div class="pt reveal d5"><span data-edit><b>La mayoría de sistemas usan un código fijo</b>, que se puede reenviar. Este no.</span></div>
+            </div>
+        </div>
+        <div class="meta reveal d6"><span data-edit>Tecnología propia, construida desde cero.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 5 · MARCA BLANCA ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b1" style="left:8%"></div><div class="beam b2"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">04</span> — Marca blanca</p>
+        <h2 class="reveal d1" data-edit>El cliente te compra <span class="hero-it glow">a ti.</span><br>No a una ticketera.</h2>
+        <div class="cards c3">
+            <div class="card reveal d2"><h3 data-edit>Tu página, tu logo</h3><p data-edit>La página de venta sale con <b>tu marca y tus colores</b>. Sin logos de terceros.</p></div>
+            <div class="card reveal d3"><h3 data-edit>Tu base de datos</h3><p data-edit>Cada comprador — nombre, correo, celular — <b>queda contigo</b>. Es tu audiencia para llenar la próxima fecha, no la nuestra.</p></div>
+            <div class="card reveal d4"><h3 data-edit>Tus reglas</h3><p data-edit>Preventas con cierre, cortesías con lista, edad mínima, dress code. <b>Tú defines la noche</b>, la plataforma la ejecuta.</p></div>
+        </div>
+        <div class="meta reveal d5"><span data-edit>Las ticketeras tradicionales venden bajo SU marca y se quedan con TU cliente.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 6 · PAGOS ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam gold" style="left:20%"></div><div class="beam b3"></div></div>
+    <div class="floor"></div><div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">05</span> — El checkout</p>
+        <h2 class="reveal d1" data-edit>Tu cliente paga <span class="cob">como ya paga.</span></h2>
+        <div class="pay-row">
+            <div class="pay nequi reveal d2">Yape<small data-edit>la billetera de todos</small></div>
+            <div class="pay pse reveal d3">Plin<small data-edit>desde la app de su banco</small></div>
+            <div class="pay card reveal d4">Tarjetas<small data-edit>crédito y débito, Visa/MC</small></div>
+        </div>
+        <p class="sub reveal d5" data-edit>Compra en <b>tres pasos desde el celular</b>: elige, paga y la entrada llega al correo al instante, con la mesa marcada si compró reservado.</p>
+        <div class="meta reveal d6"><span data-edit>No hace falta descargar nada para comprar. Un link y listo.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 7 · RRPP ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b2" style="left:12%"></div><div class="beam b1" style="left:70%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">06</span> — Promotores</p>
+        <h2 class="reveal d1" data-edit>El lunes ya no se discute.<br><span class="hero-it glow">Se consulta.</span></h2>
+        <div class="cards c3">
+            <div class="card reveal d2"><div class="big">1</div><h3 data-edit>Link propio</h3><p data-edit>Cada promotor recibe <b>su link y sus códigos</b>. Los comparte donde vende: estados, grupos, DMs.</p></div>
+            <div class="card reveal d3"><div class="big">2</div><h3 data-edit>Venta atribuida</h3><p data-edit>Cada entrada y cada invitado de su lista <b>se le acredita solo</b>. En vivo, sin hojas de cálculo.</p></div>
+            <div class="card reveal d4"><div class="big">3</div><h3 data-edit>Comisión automática</h3><p data-edit>Tú fijas la comisión y el sistema calcula lo de cada uno <b>al céntimo</b>. Cero discusión.</p></div>
+        </div>
+        <div class="meta reveal d5"><span data-edit>Ranking de promotores incluido: sabes quién te llena la casa de verdad.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 8 · PALCOS ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b1" style="left:24%"></div><div class="beam gold" style="left:86%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">07</span> — Mesas y reservados</p>
+        <h2 class="reveal d1" data-edit>La mesa se reserva <span class="cob">pagando.</span><br>Se acabó el «de palabra».</h2>
+        <div class="cards c3">
+            <div class="card reveal d2"><h3 data-edit>Mapa interactivo</h3><p data-edit>El cliente ve <b>tu plano real</b>, con zonas, mesas y precios, y elige la suya como en el cine.</p></div>
+            <div class="card reveal d3"><h3 data-edit>Completo o por puesto</h3><p data-edit>Tú decides: la mesa se toma <b>entera</b> (bottle service) o por puestos. Cada invitado con su entrada.</p></div>
+            <div class="card reveal d4"><h3 data-edit>No-show cobrado</h3><p data-edit>La mesa vendida <b>ya está paga</b> aunque no lleguen. La pérdida del no-show deja de ser tuya.</p></div>
+        </div>
+        <div class="meta reveal d5"><span data-edit>El plano lo armamos contigo una vez y sirve para todas tus fechas.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 9 · LA PUERTA ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b3" style="left:10%"></div><div class="beam b2" style="left:60%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">08</span> — La puerta</p>
+        <h2 class="reveal d1" data-edit>La fila avanza al ritmo<br>del <span class="hero-it glow">escáner.</span></h2>
+        <div class="cards c3">
+            <div class="card reveal d2"><h3 data-edit>Cualquier celular</h3><p data-edit>El scanner corre <b>en el navegador</b> del teléfono del portero. Sin lectoras, sin hardware, sin instalación.</p></div>
+            <div class="card reveal d3"><h3 data-edit>Funciona sin señal</h3><p data-edit>¿Se cae el wifi a la 1 a.m.? El scanner <b>sigue validando offline</b> y sincroniza cuando vuelve.</p></div>
+            <div class="card reveal d4"><h3 data-edit>Multi-puerta</h3><p data-edit>Cinco puertas escaneando a la vez, <b>una sola verdad</b>: la entrada que ya pasó rebota en todas.</p></div>
+        </div>
+        <div class="meta reveal d5"><span data-edit>Feed en vivo: quién entró, a qué hora, por cuál puerta.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 10 · DASHBOARD EN VIVO ============ -->
+<section class="slide" id="slide-kpi">
+    <div class="beams"><div class="beam b1" style="left:40%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">09</span> — El panel</p>
+        <h2 class="reveal d1" data-edit>El viernes a las 4 p.m.<br>ya sabes <span class="cob">cómo va la noche.</span></h2>
+        <div class="kpis">
+            <div class="kpi reveal d2"><div class="v" data-count="487">0</div><div class="l">Entradas e invitados</div></div>
+            <div class="kpi reveal d3"><div class="v au" data-count="48700" data-money="1">S/ 0</div><div class="l">Recaudo de la noche</div></div>
+            <div class="kpi reveal d4"><div class="v" data-count="9">0</div><div class="l">Mesas ocupadas</div></div>
+            <div class="kpi reveal d5"><div class="v" data-count="212">0</div><div class="l">Check-ins esta noche</div></div>
+        </div>
+        <div class="livebar reveal d6"><span class="dot"></span><span data-edit>EN VIVO — curva de ventas por día, por tipo de entrada y por promotor. Exporta todo a Excel cuando quieras.</span></div>
+        <div class="meta"><span data-edit>Los números de ejemplo son ilustrativos.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 11 · LA PLATA ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam gold" style="left:30%"></div><div class="beam b2" style="left:74%"></div></div>
+    <div class="floor"></div><div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">10</span> — La plata</p>
+        <h2 class="reveal d1" data-edit>Cada sol, <span class="hero-it glow">a la vista.</span></h2>
+        <div class="cards c3">
+            <div class="card hot reveal d2"><h3 data-edit>Liquidación por noche</h3><p data-edit>Al cerrar la noche sabes <b>cuánto entró, por dónde y de quién</b>. Sin sorpresas al final del mes.</p></div>
+            <div class="card hot reveal d3"><h3 data-edit>Cada peso trazado</h3><p data-edit>Panel financiero con <b>cada orden, cada giro y cada comisión</b>. Lo que ves es lo que hay.</p></div>
+            <div class="card hot reveal d4"><h3 data-edit>Entrada que se mueve</h3><p data-edit>¿Tu cliente no puede ir? <b>Regala o revende dentro de la plataforma</b> con tope de precio: el QR viejo muere y el club no pierde el control.</p></div>
+        </div>
+        <div class="meta reveal d5"><span data-edit>Lo que ves en el panel es lo que hay en la cuenta.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 12 · ROADMAP ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b1" style="left:18%"></div><div class="beam b3" style="left:64%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">11</span> — Ya construido</p>
+        <h2 class="reveal d1" data-edit>No es una idea.<br><span class="cob">Ya está construido.</span></h2>
+        <div class="road">
+            <div class="step reveal d2"><h3 data-edit>Apps nativas</h3><p data-edit>iOS y Android, aprobadas en las tiendas: la entrada en el bolsillo y avisos antes de la noche.</p></div>
+            <div class="step reveal d3"><h3 data-edit>App de equipo</h3><p data-edit>Escáner de puerta, panel en vivo y promotores, todo en el celular del equipo.</p></div>
+            <div class="step reveal d4"><h3 data-edit>Campañas a tu base</h3><p data-edit>«Vuelve el DJ que te gustó», solo a quienes sí fueron.</p></div>
+            <div class="step reveal d5"><h3 data-edit>Asistente con IA</h3><p data-edit>Le preguntas «¿cuánto llevamos vendido?» y te responde con los números de tu noche.</p></div>
+            <div class="step reveal d6"><h3 data-edit>Tu club</h3><p data-edit>Lo que sigue: adaptarlo a tu noche, contigo adentro desde el primer día.</p></div>
+        </div>
+        <div class="meta"><span data-edit>Plataforma en producción desde julio de 2026.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 13 · EL PILOTO ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam gold" style="left:48%"></div></div>
+    <div class="floor"></div><div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">12</span> — La propuesta</p>
+        <h2 class="reveal d1" data-edit>Probemos <span class="hero-it glow">una noche.</span><br>Riesgo cero.</h2>
+        <div class="offer">
+            <div class="o reveal d2"><div class="n">$0</div><div class="t" data-edit>de instalación</div><div class="s" data-edit>Armamos tu página, tu plano y tu equipo contigo.</div></div>
+            <div class="o reveal d3"><div class="n">1</div><div class="t" data-edit>noche de piloto</div><div class="s" data-edit>Sin costo, con nosotros en la puerta contigo.</div></div>
+            <div class="o reveal d4"><div class="n">30</div><div class="t" data-edit>días y sales</div><div class="s" data-edit>Acuerdo de una página. Si no te sirve, te llevas tus datos.</div></div>
+        </div>
+        <p class="sub reveal d5" data-edit>Y mientras pruebas, <b>sigues trabajando como hoy en paralelo</b>. Si te ahorra plata, seguimos. Si no, no nos debes nada.</p>
+        <div class="meta reveal d6"><span data-edit>Empezamos con pocos clubes, bien atendidos.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 14 · SOPORTE FUNDADOR ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b2" style="left:26%"></div><div class="beam b1" style="left:78%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">13</span> — El respaldo</p>
+        <h2 class="reveal d1" data-edit>Un viernes 11 p.m. no se<br>habla con un <span class="hero-it glow">call center.</span></h2>
+        <div class="wa reveal d2">
+            <span data-edit>«Si algo se cruza en plena noche, me escribes directo y lo resolvemos ahí mismo.»</span>
+            <small data-edit>— Sebastián, fundador · contacto directo durante el piloto</small>
+        </div>
+        <p class="sub reveal d3" data-edit>Las plataformas grandes operan <b>desde otro continente</b>. Nosotros estamos a una llamada, y tu noche también es la nuestra.</p>
+        <div class="meta reveal d4"><span data-edit>Soporte directo del equipo fundador.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ 15 · CIERRE ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b1"></div><div class="beam b2"></div><div class="beam gold"></div><div class="beam b3"></div></div>
+    <div class="floor"></div><div class="grain"></div>
+    <div class="wrap" style="align-items:center; text-align:center; justify-content:center">
+        <h1 class="hero-it reveal d1" style="margin-top:40px" data-edit>La próxima noche<br>llena, <span class="glow">cuadrada</span> y tuya.</h1>
+        <a class="cta reveal d2" href="https://www.instagram.com/jsebastianpenadonneys/" target="_blank" rel="noopener" data-edit>Probemos una noche →</a>
+        <p class="sub reveal d3" style="text-align:center" data-edit><b>Juan Sebastián Peña</b> · Propuesta para clubes de Lima</p>
+    </div>
+</section>
+
+</main>
+</div>
+
+<!-- Chrome del deck: progreso + contador + edición -->
+<nav class="deck-controls"><div class="deck-progress" id="deckProgress" aria-label="Progreso"></div></nav>
+<div class="deck-count" id="deckCount">1 / 15</div>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Editar texto (E)">✏️ Editar</button>
+
+<script>
+/* ===========================================
+   CONTROLADOR DEL DECK
+   Flechas / espacio / rueda / swipe · escala del stage ·
+   eventos slide:enter/leave para las piezas animadas
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.current = 0;
+        this.stage = document.getElementById('deckStage');
+        this.progress = document.getElementById('deckProgress');
+        this.count = document.getElementById('deckCount');
+        this.buildProgress();
+        this.setupScale();
+        this.setupKeys();
+        this.setupTouch();
+        this.setupWheel();
+        this.show(0);
+    }
+    buildProgress() {
+        this.slides.forEach((_, i) => {
+            const dot = document.createElement('i');
+            dot.addEventListener('click', () => this.show(i));
+            this.progress.appendChild(dot);
+        });
+    }
+    setupScale() {
+        const scale = () => {
+            const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+            this.stage.style.transform =
+                `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+        };
+        scale();
+        addEventListener('resize', scale);
+    }
+    setupKeys() {
+        addEventListener('keydown', (e) => {
+            if (e.target.getAttribute && e.target.getAttribute('contenteditable')) return;
+            if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            if (e.key === 'Home') this.show(0);
+            if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+    }
+    setupTouch() {
+        let x0 = null;
+        addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+            x0 = null;
+        }, { passive: true });
+    }
+    setupWheel() {
+        let lock = 0;
+        addEventListener('wheel', (e) => {
+            const now = Date.now();
+            if (now - lock < 650 || Math.abs(e.deltaY) < 24) return;
+            lock = now;
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+        }, { passive: true });
+    }
+    show(i) {
+        const prev = this.current;
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, j) => {
+            const on = j === this.current;
+            s.classList.toggle('active', on);
+            s.classList.toggle('visible', on);
+        });
+        [...this.progress.children].forEach((d, j) => d.classList.toggle('on', j === this.current));
+        this.count.textContent = `${this.current + 1} / ${this.slides.length}`;
+        if (prev !== this.current && this.slides[prev]) {
+            this.slides[prev].dispatchEvent(new CustomEvent('slide:leave'));
+        }
+        this.slides[this.current].dispatchEvent(new CustomEvent('slide:enter'));
+    }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   PIEZA: QR ROTATIVO (slide 4)
+   QRs pre-generados (
+   al centro), pre-generados. El countdown 10→1 y al
+   llegar a 0 cruza-funde al siguiente QR — la boleta
+   viva tal cual la ve el fan. Corre solo con el
+   slide activo.
+   =========================================== */
+(() => {
+    const live = document.getElementById('qrLive');
+    const timer = document.getElementById('qrTimer');
+    const slide = document.getElementById('slide-qr');
+    const variants = [...live.children];
+    let idx = 0;
+    const show = (i) => variants.forEach((v, j) => v.classList.toggle('on', j === i));
+    show(0);
+    let iv = null;
+    let left = 10;
+    slide.addEventListener('slide:enter', () => {
+        clearInterval(iv);
+        left = 10;
+        timer.textContent = left;
+        iv = setInterval(() => {
+            left -= 1;
+            if (left <= 0) { left = 10; idx = (idx + 1) % variants.length; show(idx); }
+            timer.textContent = left;
+        }, 1000);
+    });
+    slide.addEventListener('slide:leave', () => clearInterval(iv));
+})();
+
+/* ===========================================
+   PIEZA: CONTADORES DEL DASHBOARD (slide 10)
+   Suben de 0 al valor al entrar el slide.
+   =========================================== */
+(() => {
+    const slide = document.getElementById('slide-kpi');
+    const fmt = new Intl.NumberFormat('es-PE');
+    let raf = null;
+    const run = () => {
+        cancelAnimationFrame(raf);
+        const nodes = [...slide.querySelectorAll('[data-count]')];
+        const t0 = performance.now();
+        const D = 1400;
+        const tick = (t) => {
+            const p = Math.min(1, (t - t0) / D);
+            const e = 1 - (1 - p) ** 3; // ease-out cubic
+            nodes.forEach((n) => {
+                const v = Math.round(Number(n.dataset.count) * e);
+                n.textContent = (n.dataset.money ? 'S/ ' : '') + fmt.format(v);
+            });
+            if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+    };
+    slide.addEventListener('slide:enter', run);
+    slide.addEventListener('slide:leave', () => cancelAnimationFrame(raf));
+})();
+
+/* ===========================================
+   EDICIÓN INLINE (post-borrador)
+   Hover esquina sup-izq o tecla E · click en texto ·
+   autosave a localStorage · Ctrl/Cmd+S descarga el HTML
+   =========================================== */
+const editor = {
+    isActive: false,
+    KEY: 'propuesta-lima-edits',
+    toggle() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        editToggle.classList.toggle('active', this.isActive);
+        editToggle.textContent = this.isActive ? '✓ Listo' : '✏️ Editar';
+        document.querySelectorAll('[data-edit]').forEach((el) => {
+            el.setAttribute('contenteditable', this.isActive ? 'true' : 'false');
+        });
+        if (!this.isActive) this.save();
+    },
+    save() {
+        const data = {};
+        document.querySelectorAll('[data-edit]').forEach((el, i) => { data[i] = el.innerHTML; });
+        try { localStorage.setItem(this.KEY, JSON.stringify(data)); } catch {}
+    },
+    restore() {
+        try {
+            const data = JSON.parse(localStorage.getItem(this.KEY) || 'null');
+            if (!data) return;
+            document.querySelectorAll('[data-edit]').forEach((el, i) => {
+                if (data[i] !== undefined) el.innerHTML = data[i];
+            });
+        } catch {}
+    },
+    download() {
+        this.save();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+        clone.querySelector('body').classList.remove('editing');
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'propuesta-clubes-lima.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    },
+};
+editor.restore();
+const editToggle = document.getElementById('editToggle');
+const hotzone = document.getElementById('editHotzone');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !(e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true')) editor.toggle();
+    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); editor.download(); }
+});
+addEventListener('input', (e) => { if (editor.isActive && e.target.closest('[data-edit]')) editor.save(); });
+</script>
+</body>
+</html>
