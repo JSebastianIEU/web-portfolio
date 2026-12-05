@@ -338,6 +338,102 @@ h2 { font-size: 108px; line-height: .98; max-width: 1500px; }
 .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
 .edit-toggle.active { background: var(--gold); color: var(--ink-soft); border-color: var(--gold); }
 body.editing .slide.active [data-edit] { outline: 1px dashed rgba(255,122,89,.6); outline-offset: 6px; cursor: text; }
+
+/* ====== Escenas ilustrativas (livianas) ====== */
+.split { flex: 1; display: grid; grid-template-columns: 1fr 820px; gap: 90px; align-items: center; }
+.split h2 { font-size: 92px; }
+.split .sub { font-size: 34px; margin-top: 34px; }
+.scene { position: relative; height: 720px; display: flex; align-items: center; justify-content: center; }
+.mock { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025)); border: 1px solid rgba(255,255,255,.1); border-radius: 30px; padding: 40px 44px; width: 100%; box-shadow: 0 40px 120px rgba(0,0,0,.45); font-family: var(--font-body); }
+.mock .mt { font-size: 22px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-family: var(--font-mono); margin-bottom: 26px; display:flex; justify-content:space-between; }
+.anim { opacity: 0; transform: translateY(18px); }
+.slide.visible .anim { animation: rise .7s var(--ease-out-expo) forwards; animation-delay: var(--t, 0s); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+.slide.visible .fill { animation: grow 1.6s var(--ease-out-expo) forwards; animation-delay: var(--t, 0s); }
+@keyframes grow { from { width: 0; } to { width: var(--w); } }
+.bar { height: 12px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, var(--cobalt), var(--gold)); }
+.row { display: grid; grid-template-columns: 1fr 260px 90px; gap: 24px; align-items: center; padding: 18px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 28px; }
+.row b { font-weight: 600; }
+.row .n { text-align: right; font-family: var(--font-mono); font-size: 28px; }
+.foot { margin-top: 26px; display: flex; justify-content: space-between; font-size: 26px; color: var(--muted); }
+.foot b { color: var(--paper); font-family: var(--font-mono); }
+/* caos -> orden */
+.chipx { position: absolute; padding: 18px 26px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: 26px; white-space: nowrap; opacity: 0; }
+.chipx small { display: block; color: var(--muted); font-size: 20px; margin-top: 4px; }
+.slide.visible .chipx { animation: rise .6s var(--ease-out-expo) forwards var(--t), gather .9s cubic-bezier(.7,0,.3,1) forwards 2.6s; }
+@keyframes gather { to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.4); } }
+.one { position: absolute; width: 560px; opacity: 0; transform: scale(.9); }
+.slide.visible .one { animation: popin .8s var(--ease-out-expo) forwards 3.3s; }
+@keyframes popin { to { opacity: 1; transform: none; } }
+.one .li { display: flex; align-items: center; gap: 18px; font-size: 30px; padding: 14px 0; }
+.one .li::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 14px var(--gold); }
+/* mesas */
+.floor-plan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px 40px; margin-top: 30px; }
+.stagebar { text-align: center; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.05); font-family: var(--font-mono); font-size: 20px; letter-spacing: .2em; color: var(--muted); }
+.tb { width: 110px; height: 110px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; font-family: var(--font-mono); font-size: 24px; border: 2px solid rgba(255,255,255,.22); color: var(--muted); }
+.slide.visible .tb.res { animation: toRes .5s forwards var(--t); }
+.slide.visible .tb.pay { animation: toRes .5s forwards var(--t), toPay .5s forwards calc(var(--t) + 1.2s); }
+@keyframes toRes { to { border-color: var(--cobalt-hot); background: rgba(106,76,245,.28); color: var(--paper); } }
+@keyframes toPay { to { border-color: var(--gold); background: rgba(255,122,89,.3); color: var(--paper); box-shadow: 0 0 30px rgba(255,122,89,.35); } }
+.legend { display: flex; gap: 34px; margin-top: 34px; font-size: 24px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 50%; margin-right: 10px; vertical-align: -1px; border: 2px solid rgba(255,255,255,.3); }
+.legend .r::before { background: rgba(106,76,245,.5); border-color: var(--cobalt-hot); }
+.legend .p::before { background: rgba(255,122,89,.6); border-color: var(--gold); }
+/* panel */
+.bign { font-family: var(--font-display); font-weight: 800; font-size: 120px; line-height: 1; }
+.spark path { stroke-dasharray: 1400; stroke-dashoffset: 1400; }
+.slide.visible .spark path { animation: draw 2.2s ease-out forwards .6s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+/* chat */
+.chat { display: flex; flex-direction: column; gap: 22px; }
+.bub { max-width: 80%; padding: 22px 28px; border-radius: 26px; font-size: 28px; line-height: 1.35; }
+.bub.me { align-self: flex-end; background: var(--cobalt); border-bottom-right-radius: 8px; }
+.bub.ai { align-self: flex-start; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-bottom-left-radius: 8px; }
+.typing { align-self: flex-start; display: flex; gap: 8px; padding: 22px 26px; border-radius: 26px; background: rgba(255,255,255,.07); opacity: 0; height: 0; overflow: hidden; }
+.slide.visible .typing { animation: tshow .2s forwards var(--t), thide .2s forwards var(--t2); }
+@keyframes tshow { to { opacity: 1; height: auto; } }
+@keyframes thide { to { opacity: 0; height: 0; padding: 0; margin: -11px 0; } }
+.typing i { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); animation: pulse 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+.minibars { display: flex; align-items: flex-end; gap: 14px; height: 110px; margin-top: 18px; }
+.minibars i { flex: 1; border-radius: 6px 6px 0 0; background: rgba(167,148,255,.55); height: 0; }
+.minibars i:last-child { background: var(--gold); }
+.slide.visible .minibars i { animation: hgrow 1s var(--ease-out-expo) forwards var(--t); }
+@keyframes hgrow { to { height: var(--h); } }
+.btnx { display: inline-block; margin-top: 18px; padding: 14px 24px; border-radius: 14px; background: var(--gold); color: var(--ink-soft); font-weight: 600; font-size: 24px; }
+/* recibo */
+.rc { display: flex; justify-content: space-between; font-size: 30px; padding: 16px 0; border-top: 1px dashed rgba(255,255,255,.14); }
+.rc span:last-child { font-family: var(--font-mono); }
+.rc.tot { font-weight: 700; font-size: 36px; border-top: 2px solid rgba(255,255,255,.3); }
+.stamp { position: absolute; right: 40px; top: 30px; padding: 12px 26px; border: 4px solid var(--gold); color: var(--gold); border-radius: 14px; font-family: var(--font-mono); font-size: 28px; letter-spacing: .14em; opacity: 0; transform: rotate(-12deg) scale(1.6); }
+.slide.visible .stamp { animation: stampin .4s cubic-bezier(.3,1.6,.5,1) forwards 2.6s; }
+@keyframes stampin { to { opacity: 1; transform: rotate(-12deg) scale(1); } }
+/* tienda */
+.brow { border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: #0c0c11; }
+.brow .bar3 { display: flex; gap: 10px; padding: 16px 20px; background: rgba(255,255,255,.05); }
+.brow .bar3 i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.2); }
+.brow .hero { height: 220px; background: radial-gradient(circle at 30% 40%, rgba(106,76,245,.6), transparent 60%), radial-gradient(circle at 80% 70%, rgba(255,122,89,.5), transparent 55%), #15121f; display: flex; align-items: flex-end; padding: 26px 30px; }
+.logo-ph { font-family: var(--font-display); font-weight: 800; font-size: 44px; letter-spacing: .04em; }
+.evrow { display: flex; justify-content: space-between; align-items: center; padding: 22px 30px; border-top: 1px solid rgba(255,255,255,.07); font-size: 26px; }
+.evrow .btnx { margin: 0; font-size: 22px; padding: 10px 20px; }
+/* teléfonos */
+.phones { display: flex; gap: 60px; justify-content: center; }
+.phone { width: 330px; height: 660px; border-radius: 52px; border: 9px solid #23222b; background: #0b0b10; padding: 36px 26px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 40px 100px rgba(0,0,0,.5); }
+.phone .pt2 { font-size: 22px; color: var(--muted); font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.tix { border-radius: 24px; background: linear-gradient(160deg, rgba(106,76,245,.5), rgba(255,122,89,.35)); padding: 24px; font-size: 24px; }
+.tix b { display: block; font-size: 30px; margin-bottom: 6px; }
+.qrmini { width: 190px; height: 190px; margin: 18px auto 0; border-radius: 16px; background: #fff; padding: 14px; display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+.qrmini i { background: #16161a; border-radius: 2px; }
+.qrmini i.o { background: transparent; }
+.paychips { display: flex; gap: 10px; flex-wrap: wrap; }
+.paychips span { padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); font-size: 20px; }
+.scanbox { flex: 1; border-radius: 26px; border: 2px dashed rgba(255,255,255,.2); display: grid; place-items: center; position: relative; }
+.okpill { padding: 16px 32px; border-radius: 40px; background: #22C55E; color: #06130a; font-weight: 700; font-size: 32px; opacity: 0; transform: scale(.7); }
+.slide.visible .okpill { animation: popin .5s cubic-bezier(.3,1.6,.5,1) forwards 1.4s; }
+.cnt { font-size: 24px; color: var(--muted); }
+.cnt b { color: var(--paper); font-family: var(--font-mono); font-size: 30px; }
+
 </style>
 </head>
 <body>
@@ -353,78 +449,81 @@ body.editing .slide.active [data-edit] { outline: 1px dashed rgba(255,122,89,.6)
         <div style="margin-top:auto">
             <p class="kicker reveal d1" data-edit>Listas, promotores, mesas y puerta para clubes de Lima</p>
             <h1 class="hero-it reveal d2" data-edit>Toda tu noche,<br><span class="glow">organizada.</span></h1>
-            <p class="sub reveal d3" data-edit><b>Un solo sistema para todo lo que hoy está regado</b> entre chats, hojas de cálculo y capturas de Yape. Tú ves la noche completa, en vivo.</p>
+            <p class="sub reveal d3" data-edit>Un solo sistema para lo que hoy está regado entre chats, hojas de cálculo y capturas de pago.</p>
         </div>
-        <div class="meta reveal d4">
-            <span class="chip" data-edit>Propuesta · Clubes aliados</span>
-            <span data-edit>Lima · Diciembre 2026</span>
-        </div>
+        <div class="meta reveal d4"><span class="chip" data-edit>Propuesta · Clubes aliados</span><span data-edit>Lima · Diciembre 2026</span></div>
     </div>
 </section>
 
-<!-- ============ EL PROBLEMA ============ -->
+<!-- ============ HOY ============ -->
 <section class="slide">
-    <div class="beams"><div class="beam b2" style="left:80%"></div></div>
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
     <div class="grain"></div>
     <div class="wrap">
         <p class="kicker reveal"><span class="n">01</span> — Hoy</p>
-        <h2 class="reveal d1" data-edit>Una noche, <span class="hero-it glow">cinco lugares</span><br>distintos.</h2>
-        <div class="cards c4">
-            <div class="card reveal d2"><h3 data-edit>Listas</h3><p data-edit>En chats de WhatsApp, cada promotor con la suya.</p></div>
-            <div class="card reveal d3"><h3 data-edit>Mesas</h3><p data-edit>En un Excel o en la conversación con el cliente.</p></div>
-            <div class="card reveal d4"><h3 data-edit>Pagos</h3><p data-edit>Capturas de Yape y Plin que alguien revisa a mano.</p></div>
-            <div class="card reveal d5"><h3 data-edit>Cierres</h3><p data-edit>Al día siguiente, contando quién trajo a quién.</p></div>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit>Una noche,<br><span class="hero-it glow">cinco lugares.</span></h2>
+                <p class="sub reveal d2" data-edit>Listas en chats, mesas en un Excel, pagos en capturas. Al final nadie tiene el número exacto.</p>
+            </div>
+            <div class="scene">
+                <div class="chipx" style="left:6%;top:8%;--dx:330px;--dy:260px;--t:.2s">WhatsApp<small>Lista de Diego</small></div>
+                <div class="chipx" style="left:52%;top:2%;--dx:-60px;--dy:300px;--t:.45s">Excel<small>Mesas del sábado</small></div>
+                <div class="chipx" style="left:58%;top:40%;--dx:-120px;--dy:40px;--t:.7s">Captura de Yape<small>Mesa 7, ¿pagó?</small></div>
+                <div class="chipx" style="left:2%;top:52%;--dx:360px;--dy:-20px;--t:.95s">Notas<small>Cortesías</small></div>
+                <div class="chipx" style="left:30%;top:80%;--dx:120px;--dy:-260px;--t:1.2s">Cuaderno<small>Puerta, 2 a. m.</small></div>
+                <div class="one mock"><div class="mt"><span>Un solo lugar</span></div>
+                    <div class="li">Listas por promotor</div><div class="li">Mesas y pagos</div><div class="li">Puerta y aforo</div><div class="li">Cierre de la noche</div></div>
+            </div>
         </div>
         <div class="meta reveal d6"><span data-edit>Cuando la información está regada, se pierde tiempo y se pierde plata.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
-<!-- ============ LA PLATAFORMA ============ -->
-<section class="slide">
-    <div class="beams"><div class="beam b1" style="left:18%"></div><div class="beam gold" style="left:78%"></div></div>
-    <div class="floor"></div><div class="grain"></div>
-    <div class="wrap">
-        <p class="kicker reveal"><span class="n">02</span> — La plataforma</p>
-        <h2 class="reveal d1" data-edit>Todo en <span class="cob">un solo lugar.</span></h2>
-        <div class="cards c4">
-            <div class="card blue reveal d2"><h3 data-edit>Antes</h3><p data-edit>Listas por promotor, preventa por fases y mesas con pago adelantado.</p></div>
-            <div class="card blue reveal d3"><h3 data-edit>En la puerta</h3><p data-edit>Escaneo desde el celular, varias puertas y aforo en vivo.</p></div>
-            <div class="card blue reveal d4"><h3 data-edit>Durante</h3><p data-edit>Ventas, ingresos y promotores en un panel, minuto a minuto.</p></div>
-            <div class="card blue reveal d5"><h3 data-edit>Después</h3><p data-edit>Cierre de la noche y comisiones calculadas solas.</p></div>
-        </div>
-        <div class="meta reveal d6"><span data-edit>Funciona desde el navegador o desde la app. No hace falta instalar equipos.</span><span>Propuesta · Lima</span></div>
-    </div>
-</section>
-
 <!-- ============ PROMOTORES ============ -->
 <section class="slide">
-    <div class="beams"><div class="beam b2" style="left:12%"></div><div class="beam b1" style="left:70%"></div></div>
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
     <div class="grain"></div>
     <div class="wrap">
-        <p class="kicker reveal"><span class="n">03</span> — Promotores</p>
-        <h2 class="reveal d1" data-edit>Cada promotor, <span class="hero-it glow">con su lista</span><br>y sus números.</h2>
-        <div class="cards c3">
-            <div class="card reveal d2"><h3 data-edit>Su link y sus códigos</h3><p data-edit>Cada promotor tiene <b>su propio link</b> para invitar o vender, desde donde ya trabaja.</p></div>
-            <div class="card reveal d3"><h3 data-edit>Todo se le asigna solo</h3><p data-edit>Cada invitado y cada entrada <b>queda a su nombre</b>, sin listas paralelas.</p></div>
-            <div class="card reveal d4"><h3 data-edit>Comisiones claras</h3><p data-edit>Tú defines la comisión y el sistema <b>la calcula para cada uno</b>. Él la ve en su celular.</p></div>
+        <p class="kicker reveal"><span class="n">02</span> — Promotores</p>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit>Cada promotor,<br><span class="hero-it glow">con su lista.</span></h2>
+                <p class="sub reveal d2" data-edit>Su link, sus invitados y su comisión. Tú ves a todos; cada uno ve lo suyo.</p>
+            </div>
+            <div class="scene">
+                <div class="mock"><div class="mt"><span>Promotores · sábado</span><span>invitados</span></div>
+                    <div class="row anim" style="--t:0.5s"><b>Valeria M.</b><div class="bar"><i class="fill" style="--w:92%;--t:0.7s"></i></div><div class="n" data-count="64">0</div></div>
+                    <div class="row anim" style="--t:0.75s"><b>Diego R.</b><div class="bar"><i class="fill" style="--w:74%;--t:0.95s"></i></div><div class="n" data-count="51">0</div></div>
+                    <div class="row anim" style="--t:1.0s"><b>Andrés P.</b><div class="bar"><i class="fill" style="--w:55%;--t:1.2s"></i></div><div class="n" data-count="38">0</div></div>
+                    <div class="row anim" style="--t:1.25s"><b>Camila T.</b><div class="bar"><i class="fill" style="--w:40%;--t:1.45s"></i></div><div class="n" data-count="27">0</div></div>
+                    <div class="foot anim" style="--t:1.8s"><span>Comisiones calculadas</span><b>S/ <span data-count="1800">0</span></b></div>
+                </div>
+            </div>
         </div>
-        <div class="meta reveal d5"><span data-edit>Ranking incluido: sabes qué promotor te llena el local.</span><span>Propuesta · Lima</span></div>
+        <div class="meta reveal d6"><span data-edit>Pantallas ilustrativas de la plataforma actual. Se adaptan a tu club.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
 <!-- ============ MESAS ============ -->
 <section class="slide">
-    <div class="beams"><div class="beam b1" style="left:18%"></div><div class="beam gold" style="left:78%"></div></div>
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
     <div class="grain"></div>
     <div class="wrap">
-        <p class="kicker reveal"><span class="n">04</span> — Mesas y reservados</p>
-        <h2 class="reveal d1" data-edit>Las mesas, <span class="cob">en orden.</span></h2>
-        <div class="cards c3">
-            <div class="card reveal d2"><h3 data-edit>Tu plano</h3><p data-edit>Ves <b>todas tus mesas</b> con su estado: libre, reservada, pagada o ocupada.</p></div>
-            <div class="card reveal d3"><h3 data-edit>Pago por adelantado</h3><p data-edit>La mesa se confirma <b>cuando se paga</b>. Si no llegan, ya está cobrada.</p></div>
-            <div class="card reveal d4"><h3 data-edit>Entera o por puesto</h3><p data-edit>Tú decides cómo se vende. <b>Cada invitado de la mesa</b> tiene su propia entrada.</p></div>
+        <p class="kicker reveal"><span class="n">03</span> — Mesas</p>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit>Las mesas,<br><span class="cob">en orden.</span></h2>
+                <p class="sub reveal d2" data-edit>Cada mesa con su estado, en tu plano. Se confirma cuando se paga.</p>
+            </div>
+            <div class="scene">
+                <div class="mock"><div class="stagebar">PISTA · DJ</div>
+                    <div class="floor-plan"><div class="tb pay" style="--t:0.60s">M1</div><div class="tb res" style="--t:0.75s">M2</div><div class="tb " style="--t:0.90s">M3</div><div class="tb pay" style="--t:1.05s">M4</div><div class="tb res" style="--t:1.20s">M5</div><div class="tb pay" style="--t:1.35s">M6</div><div class="tb " style="--t:1.50s">M7</div><div class="tb res" style="--t:1.65s">M8</div><div class="tb pay" style="--t:1.80s">M9</div><div class="tb " style="--t:1.95s">M10</div><div class="tb res" style="--t:2.10s">M11</div><div class="tb pay" style="--t:2.25s">M12</div></div>
+                    <div class="legend"><span>Libre</span><span class="r">Reservada</span><span class="p">Pagada</span></div>
+                </div>
+            </div>
         </div>
-        <div class="meta reveal d5"><span data-edit>El plano se arma una vez y sirve para todas tus fechas.</span><span>Propuesta · Lima</span></div>
+        <div class="meta reveal d6"><span data-edit>Pantallas ilustrativas de la plataforma actual. Se adaptan a tu club.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
@@ -433,7 +532,7 @@ body.editing .slide.active [data-edit] { outline: 1px dashed rgba(255,122,89,.6)
     <div class="beams"><div class="beam b3" style="left:82%"></div></div>
     <div class="grain"></div>
     <div class="wrap">
-        <p class="kicker reveal"><span class="n">05</span> — La puerta</p>
+        <p class="kicker reveal"><span class="n">04</span> — La puerta</p>
         <h2 class="reveal d1" data-edit>Una puerta <span class="hero-it glow">que avanza.</span></h2>
         <div class="qr-stage">
             <div class="qr-frame reveal d2">
@@ -441,115 +540,156 @@ body.editing .slide.active [data-edit] { outline: 1px dashed rgba(255,122,89,.6)
                 <div class="qr-timer" id="qrTimer">10</div>
             </div>
             <div class="qr-points">
-                <div class="pt reveal d3"><span data-edit>Seguridad escanea <b>con su celular</b>, incluso si se cae el internet.</span></div>
-                <div class="pt reveal d4"><span data-edit>Varias puertas a la vez y <b>el aforo en vivo</b>: quién entró, a qué hora y con qué promotor.</span></div>
-                <div class="pt reveal d5"><span data-edit>Cada entrada es un <b>QR dinámico que cambia cada 10 segundos</b>: no sirve reenviarlo.</span></div>
+                <div class="pt reveal d3"><span data-edit>Seguridad escanea <b>con el celular</b>, aunque se caiga el internet.</span></div>
+                <div class="pt reveal d4"><span data-edit>El QR <b>cambia cada 10 segundos</b>: no sirve reenviarlo.</span></div>
+                <div class="pt reveal d5"><span data-edit>Adentro: <b><span data-count="517">0</span> de 850</b>, en vivo.</span></div>
             </div>
         </div>
         <div class="meta reveal d6"><span data-edit>Cada entrada pasa una sola vez, aunque escaneen varias puertas.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
-<!-- ============ PANEL EN VIVO ============ -->
-<section class="slide" id="slide-kpi">
-    <div class="beams"><div class="beam b1" style="left:40%"></div></div>
+<!-- ============ PANEL ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
     <div class="grain"></div>
     <div class="wrap">
-        <p class="kicker reveal"><span class="n">06</span> — El panel</p>
-        <h2 class="reveal d1" data-edit>Sabes cómo va la noche<br><span class="cob">antes de abrir.</span></h2>
-        <div class="kpis">
-            <div class="kpi reveal d2"><div class="v" data-count="487">0</div><div class="l">Entradas e invitados</div></div>
-            <div class="kpi reveal d3"><div class="v au" data-count="48700" data-money="1">S/ 0</div><div class="l">Recaudo de la noche</div></div>
-            <div class="kpi reveal d4"><div class="v" data-count="9">0</div><div class="l">Mesas ocupadas</div></div>
-            <div class="kpi reveal d5"><div class="v" data-count="212">0</div><div class="l">Check-ins esta noche</div></div>
+        <p class="kicker reveal"><span class="n">05</span> — El panel</p>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit>La noche,<br><span class="hero-it glow">en vivo.</span></h2>
+                <p class="sub reveal d2" data-edit>Lo justo para decidir: cuánto entró, cuánta gente hay y quién la trajo.</p>
+            </div>
+            <div class="scene">
+                <div class="mock"><div class="mt"><span>Esta noche</span><span style="color:var(--gold)">● en vivo</span></div>
+                    <div class="bign">S/ <span data-count="48700">0</span></div>
+                    <svg class="spark" viewBox="0 0 700 160" width="100%" height="160" style="margin:26px 0 10px"><path d="M0 140 C80 135 120 120 180 110 S300 90 350 70 S480 60 540 35 S640 18 700 10" fill="none" stroke="url(#sg)" stroke-width="6" stroke-linecap="round"/><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#6A4CF5"/><stop offset="1" stop-color="#FF7A59"/></linearGradient></defs></svg>
+                    <div class="foot" style="margin-top:6px"><span>Aforo</span><b><span data-count="517">0</span> / 850</b></div>
+                    <div class="bar" style="margin-top:14px"><i class="fill" style="--w:61%;--t:.8s"></i></div>
+                    <div class="foot anim" style="--t:2s"><span>Promotor de la noche</span><b>Valeria M.</b></div>
+                </div>
+            </div>
         </div>
-        
-        <div class="livebar reveal d6"><span class="dot"></span><span data-edit>EN VIVO: ventas por día, por tipo de entrada y por promotor. Todo se exporta a Excel.</span></div>
-        <div class="meta"><span data-edit>Los números son de ejemplo.</span><span>Propuesta · Lima</span></div>
+        <div class="meta reveal d6"><span data-edit>Pantallas ilustrativas de la plataforma actual. Se adaptan a tu club.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
-<!-- ============ EL CIERRE ============ -->
+<!-- ============ ASISTENTE ============ -->
 <section class="slide">
-    <div class="beams"><div class="beam b1" style="left:18%"></div><div class="beam gold" style="left:78%"></div></div>
-    <div class="floor"></div><div class="grain"></div>
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
+    <div class="grain"></div>
+    <div class="wrap">
+        <p class="kicker reveal"><span class="n">06</span> — Asistente con IA</p>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit>Pregúntale<br><span class="hero-it glow">a tu noche.</span></h2>
+                <p class="sub reveal d2" data-edit>Responde con tus números y prepara lo que le pidas. Nada sale sin tu confirmación.</p>
+            </div>
+            <div class="scene">
+                <div class="mock chat">
+                    <div class="bub me anim" style="--t:.6s">¿Cómo vamos para el sábado?</div>
+                    <div class="typing" style="--t:1.2s;--t2:2.4s"><i></i><i></i><i></i></div>
+                    <div class="bub ai anim" style="--t:2.5s">Llevas <b>312 entradas</b>, 18% más que el sábado pasado. Quedan 4 mesas libres.
+                        <div class="minibars"><i style="--h:45%;--t:2.8s"></i><i style="--h:60%;--t:2.9s"></i><i style="--h:52%;--t:3s"></i><i style="--h:70%;--t:3.1s"></i><i style="--h:88%;--t:3.2s"></i></div></div>
+                    <div class="bub me anim" style="--t:4.4s">Escríbeles a los que vinieron la última vez.</div>
+                    <div class="typing" style="--t:5s;--t2:6s"><i></i><i></i><i></i></div>
+                    <div class="bub ai anim" style="--t:6.1s">Listo: campaña para 640 personas que aceptaron recibir novedades.<br><span class="btnx">Revisar y enviar</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="meta reveal d6"><span data-edit>Pantallas ilustrativas de la plataforma actual. Se adaptan a tu club.</span><span>Propuesta · Lima</span></div>
+    </div>
+</section>
+
+<!-- ============ CIERRE DE LA NOCHE ============ -->
+<section class="slide">
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
+    <div class="grain"></div>
     <div class="wrap">
         <p class="kicker reveal"><span class="n">07</span> — El cierre</p>
-        <h2 class="reveal d1" data-edit>Cierres <span class="hero-it glow">sin hojas de cálculo.</span></h2>
-        <div class="cards c3">
-            <div class="card hot reveal d2"><h3 data-edit>Liquidación de la noche</h3><p data-edit>Cuánto entró, <b>por qué medio y de quién</b>, apenas termina la noche.</p></div>
-            <div class="card hot reveal d3"><h3 data-edit>Comisiones listas</h3><p data-edit>Lo de cada promotor <b>calculado y con su comprobante</b>.</p></div>
-            <div class="card hot reveal d4"><h3 data-edit>Entradas que cambian de dueño</h3><p data-edit>Si alguien no puede ir, <b>la regala o la revende</b> dentro del sistema, con precio tope.</p></div>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit>Cierres sin<br><span class="hero-it glow">hojas de cálculo.</span></h2>
+                <p class="sub reveal d2" data-edit>Al terminar la noche, todo cuadra solo: ventas, mesas y comisiones con su comprobante.</p>
+            </div>
+            <div class="scene">
+                <div class="mock" style="position:relative"><div class="mt"><span>Cierre · sábado</span></div>
+                    <div class="rc anim" style="--t:0.6s"><span>Entradas</span><span>S/ 31,200</span></div><div class="rc anim" style="--t:0.95s"><span>Mesas</span><span>S/ 17,500</span></div><div class="rc tot anim" style="--t:1.4s"><span>Total</span><span>S/ 48,700</span></div>
+                    <div class="rc anim" style="--t:1.8s"><span>Comisiones de promotores</span><span>S/ 4,870</span></div>
+                    <div class="rc tot anim" style="--t:2.2s"><span>Para el club</span><span>S/ 43,830</span></div>
+                    <div class="stamp">CUADRADO</div>
+                </div>
+            </div>
         </div>
-        <div class="meta reveal d5"><span data-edit>Lo que ves en el panel es lo que hay en la cuenta.</span><span>Propuesta · Lima</span></div>
+        <div class="meta reveal d6"><span data-edit>Pantallas ilustrativas de la plataforma actual. Se adaptan a tu club.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
-<!-- ============ TU MARCA Y TUS DATOS ============ -->
+<!-- ============ TU MARCA ============ -->
 <section class="slide">
-    <div class="beams"><div class="beam b1" style="left:8%"></div><div class="beam b2"></div></div>
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
     <div class="grain"></div>
     <div class="wrap">
         <p class="kicker reveal"><span class="n">08</span> — Tu marca</p>
-        <h2 class="reveal d1" data-edit>Tu marca al frente.<br><span class="hero-it glow">Tus clientes, tuyos.</span></h2>
-        <div class="cards c3">
-            <div class="card reveal d2"><h3 data-edit>Tu página</h3><p data-edit>La venta sale con <b>tu logo y tus colores</b>, sin marcas de terceros.</p></div>
-            <div class="card reveal d3"><h3 data-edit>Tu base de clientes</h3><p data-edit>Nombre, correo y celular de cada asistente <b>quedan contigo</b>.</p></div>
-            <div class="card reveal d4"><h3 data-edit>Tus campañas</h3><p data-edit>Escribe a quienes ya fueron cuando vuelva el DJ que les gustó.</p></div>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit>Tu marca.<br><span class="cob">Tus clientes.</span></h2>
+                <p class="sub reveal d2" data-edit>La venta sale con tu logo. La base de clientes queda contigo para la próxima fecha.</p>
+            </div>
+            <div class="scene">
+                <div class="brow anim" style="--t:.4s">
+                    <div class="bar3"><i></i><i></i><i></i></div>
+                    <div class="hero"><span class="logo-ph">TU CLUB</span></div>
+                    <div class="evrow"><span><b>Sábado · Techno</b><br><span style="color:var(--muted)">11:00 p. m.</span></span><span class="btnx">Comprar</span></div>
+                    <div class="evrow"><span><b>Viernes · Reguetón</b><br><span style="color:var(--muted)">10:30 p. m.</span></span><span class="btnx">Comprar</span></div>
+                    <div class="evrow anim" style="--t:1.2s"><span style="color:var(--muted)">Clientes en tu base</span><b style="font-family:var(--font-mono)" data-count="2340">0</b></div>
+                </div>
+            </div>
         </div>
-        <div class="meta reveal d5"><span data-edit>Tus datos tratados según la Ley 29733 de protección de datos personales.</span><span>Propuesta · Lima</span></div>
+        <div class="meta reveal d6"><span data-edit>Pantallas ilustrativas de la plataforma actual. Se adaptan a tu club.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
-<!-- ============ PAGOS ============ -->
+<!-- ============ APPS ============ -->
 <section class="slide">
-    <div class="beams"><div class="beam b1" style="left:18%"></div><div class="beam gold" style="left:78%"></div></div>
-    <div class="floor"></div><div class="grain"></div>
-    <div class="wrap">
-        <p class="kicker reveal"><span class="n">09</span> — Pagos</p>
-        <h2 class="reveal d1" data-edit>Tu cliente paga <span class="cob">como ya paga.</span></h2>
-        <div class="pay-row">
-            <div class="pay nequi reveal d2">Yape<small data-edit>en segundos</small></div>
-            <div class="pay pse reveal d3">Plin<small data-edit>desde la app de su banco</small></div>
-            <div class="pay card reveal d4">Tarjetas<small data-edit>crédito y débito</small></div>
-        </div>
-        <p class="sub reveal d5" data-edit>Compra en <b>tres pasos desde el celular</b> y recibe su entrada al instante, con la mesa marcada si reservó.</p>
-        <div class="meta reveal d6"><span data-edit>No hace falta descargar nada para comprar. Basta con un link.</span><span>Propuesta · Lima</span></div>
-    </div>
-</section>
-
-<!-- ============ YA CONSTRUIDO ============ -->
-<section class="slide">
-    <div class="beams"><div class="beam b1" style="left:18%"></div><div class="beam b3" style="left:64%"></div></div>
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
     <div class="grain"></div>
     <div class="wrap">
-        <p class="kicker reveal"><span class="n">10</span> — Ya construido</p>
-        <h2 class="reveal d1" data-edit>No es una idea.<br><span class="cob">Ya funciona.</span></h2>
-        <div class="road">
-            <div class="step reveal d2"><h3 data-edit>En producción</h3><p data-edit>Con eventos reales desde julio de 2026.</p></div>
-            <div class="step reveal d3"><h3 data-edit>App para el cliente</h3><p data-edit>iOS y Android, aprobadas en las tiendas.</p></div>
-            <div class="step reveal d4"><h3 data-edit>App para el equipo</h3><p data-edit>Escáner, panel y promotores en el celular.</p></div>
-            <div class="step reveal d5"><h3 data-edit>Asistente con IA</h3><p data-edit>Le preguntas cómo va la noche y te responde con tus números.</p></div>
-            <div class="step reveal d6"><h3 data-edit>Tu club</h3><p data-edit>Lo siguiente: adaptarlo a cómo trabajas tú.</p></div>
+        <p class="kicker reveal"><span class="n">09</span> — Las apps</p>
+        <div class="split">
+            <div>
+                <h2 class="reveal d1" data-edit style="font-size:76px">Una app para el cliente.<br><span class="cob">Otra para el equipo.</span></h2>
+                <p class="sub reveal d2" data-edit>El cliente guarda su entrada y paga con Yape, Plin o tarjeta. El equipo escanea y mira la noche desde el celular.</p>
+            </div>
+            <div class="scene">
+                <div class="phones">
+                    <div class="phone anim" style="--t:.4s"><span class="pt2">Mis entradas</span>
+                        <div class="tix"><b>Sábado · Techno</b>Tu club · 11:00 p. m.<div class="qrmini"><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i></div></div>
+                        <div class="paychips"><span>Yape</span><span>Plin</span><span>Tarjeta</span></div></div>
+                    <div class="phone anim" style="--t:.7s"><span class="pt2">Puerta 1</span>
+                        <div class="scanbox"><div class="okpill">Entra</div></div>
+                        <div class="cnt">Adentro <b data-count="517">0</b> / 850</div></div>
+                </div>
+            </div>
         </div>
-        <div class="meta"><span data-edit>Lo construyó el mismo equipo que te va a atender.</span><span>Propuesta · Lima</span></div>
+        <div class="meta reveal d6"><span data-edit>Apps aprobadas en App Store y Google Play. Plataforma en producción desde julio de 2026.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
-<!-- ============ EL PILOTO ============ -->
+<!-- ============ CÓMO EMPEZAMOS ============ -->
 <section class="slide">
-    <div class="beams"><div class="beam gold" style="left:48%"></div></div>
+    <div class="beams"><div class="beam b1" style="left:12%"></div><div class="beam gold" style="left:84%"></div></div>
     <div class="floor"></div><div class="grain"></div>
     <div class="wrap">
-        <p class="kicker reveal"><span class="n">11</span> — La propuesta</p>
-        <h2 class="reveal d1" data-edit>Probemos <span class="hero-it glow">una noche.</span></h2>
-        <div class="offer">
-            <div class="o reveal d2"><div class="n">S/ 0</div><div class="t" data-edit>de instalación</div><div class="s" data-edit>Configuramos tu club, tus promotores y tus mesas contigo.</div></div>
-            <div class="o reveal d3"><div class="n">1</div><div class="t" data-edit>noche de piloto</div><div class="s" data-edit>Sin costo, con nosotros acompañándote en la puerta.</div></div>
-            <div class="o reveal d4"><div class="n">30</div><div class="t" data-edit>días para salir</div><div class="s" data-edit>Acuerdo de una página. Si no te sirve, te llevas tus datos.</div></div>
+        <p class="kicker reveal"><span class="n">10</span> — Cómo empezamos</p>
+        <h2 class="reveal d1" data-edit>Empezamos <span class="hero-it glow">con una noche.</span></h2>
+        <div class="road">
+            <div class="step reveal d2"><h3 data-edit>Conversamos</h3><p data-edit>Cómo trabaja tu club hoy y qué te quita más tiempo.</p></div>
+            <div class="step reveal d3"><h3 data-edit>Lo configuramos</h3><p data-edit>Tus promotores, tus mesas y tu puerta.</p></div>
+            <div class="step reveal d4"><h3 data-edit>Una noche de prueba</h3><p data-edit>En paralelo con lo que ya usas, con nosotros en la puerta.</p></div>
+            <div class="step reveal d5"><h3 data-edit>Seguimos</h3><p data-edit>Si te ordena la noche, seguimos. Si no, te llevas tus datos.</p></div>
         </div>
-        <p class="sub reveal d5" data-edit>Mientras pruebas, <b>sigues trabajando como hoy</b>. Si te ordena la noche, seguimos.</p>
-        <div class="meta reveal d6"><span data-edit>Soporte directo del equipo fundador durante todo el piloto.</span><span>Propuesta · Lima</span></div>
+        <div class="meta reveal d6"><span data-edit>Lo que ves es la plataforma actual: la adaptamos a Lima y a tu club.</span><span>Propuesta · Lima</span></div>
     </div>
 </section>
 
@@ -560,8 +700,6 @@ body.editing .slide.active [data-edit] { outline: 1px dashed rgba(255,122,89,.6)
     <div class="wrap">
         <div style="margin:auto 0; display:flex; flex-direction:column; align-items:center; text-align:center">
         <h1 class="hero-it reveal d1" data-edit>Tu próxima noche,<br><span class="glow">organizada</span><br>de principio a fin.</h1>
-        <a class="cta reveal d2" href="https://www.instagram.com/jsebastianpenadonneys/" target="_blank" rel="noopener" data-edit>Conversemos →</a>
-        <p class="sub reveal d3" style="text-align:center" data-edit><b>Juan Sebastián Peña</b> · Propuesta para clubes de Lima</p>
         </div>
     </div>
 </section>
@@ -571,7 +709,7 @@ body.editing .slide.active [data-edit] { outline: 1px dashed rgba(255,122,89,.6)
 
 <!-- Chrome del deck: progreso + contador + edición -->
 <nav class="deck-controls"><div class="deck-progress" id="deckProgress" aria-label="Progreso"></div></nav>
-<div class="deck-count" id="deckCount">1 / 13</div>
+<div class="deck-count" id="deckCount">1 / 12</div>
 <div class="edit-hotzone" id="editHotzone"></div>
 <button class="edit-toggle" id="editToggle" title="Editar texto (E)">✏️ Editar</button>
 
@@ -688,32 +826,28 @@ const deck = new SlidePresentation();
     slide.addEventListener('slide:leave', () => clearInterval(iv));
 })();
 
-/* ===========================================
-   PIEZA: CONTADORES DEL DASHBOARD (slide 10)
-   Suben de 0 al valor al entrar el slide.
-   =========================================== */
+
+/* Contadores: cualquier [data-count] sube de 0 al valor al entrar su slide */
 (() => {
-    const slide = document.getElementById('slide-kpi');
     const fmt = new Intl.NumberFormat('es-PE');
-    let raf = null;
-    const run = () => {
-        cancelAnimationFrame(raf);
+    document.querySelectorAll('.slide').forEach((slide) => {
         const nodes = [...slide.querySelectorAll('[data-count]')];
-        const t0 = performance.now();
-        const D = 1400;
-        const tick = (t) => {
-            const p = Math.min(1, (t - t0) / D);
-            const e = 1 - (1 - p) ** 3; // ease-out cubic
-            nodes.forEach((n) => {
-                const v = Math.round(Number(n.dataset.count) * e);
-                n.textContent = (n.dataset.money ? 'S/ ' : '') + fmt.format(v);
-            });
-            if (p < 1) raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-    };
-    slide.addEventListener('slide:enter', run);
-    slide.addEventListener('slide:leave', () => cancelAnimationFrame(raf));
+        if (!nodes.length) return;
+        let raf = null;
+        slide.addEventListener('slide:enter', () => {
+            cancelAnimationFrame(raf);
+            nodes.forEach((n) => { n.textContent = '0'; });
+            const t0 = performance.now() + 500, D = 1600;
+            const tick = (t) => {
+                const p = Math.max(0, Math.min(1, (t - t0) / D));
+                const e = 1 - (1 - p) ** 3;
+                nodes.forEach((n) => { n.textContent = fmt.format(Math.round(Number(n.dataset.count) * e)); });
+                if (p < 1) raf = requestAnimationFrame(tick);
+            };
+            raf = requestAnimationFrame(tick);
+        });
+        slide.addEventListener('slide:leave', () => cancelAnimationFrame(raf));
+    });
 })();
 
 /* ===========================================
