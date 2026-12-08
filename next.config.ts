@@ -10,8 +10,9 @@ const nextConfig: NextConfig = {
       // Sin barra final, el router de la réplica pide el payload del home como /boletapp.txt.
       { source: "/boletapp.txt", destination: "/boletapp/index.txt" },
       { source: "/boletapp/:path+", destination: "/boletapp/:path+.html" },
-      // Presentación de tutoría (public/tutoring/session2): HTML estático con rutas absolutas.
+      // Presentaciones de tutoría (public/tutoring/session2, session3): HTML estático con rutas absolutas.
       { source: "/tutoring/session2", destination: "/tutoring/session2/index.html" },
+      { source: "/tutoring/session3", destination: "/tutoring/session3/index.html" },
       // Propuesta animada para clubes de Lima (public/propuestas): HTML estático, noindex.
       { source: "/propuestas/clubes-lima", destination: "/propuestas/clubes-lima.html" },
     ];
