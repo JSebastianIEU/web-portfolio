@@ -1,0 +1,89 @@
+GEMINI QUESTION TEMPLATES (SDA final, Part 2)
+Paste GEMINI_MASTER_PROMPT.txt once first. Then copy one template, fill the [brackets], paste it.
+Always paste the exam question text itself too. Use the exact column names and labels shown by df.info() / .unique().
+
+------------------------------------------------------------------
+0. LOAD AND EXPLORE (always first)
+------------------------------------------------------------------
+The dataset is at [/content/FILE.csv]. Write the cell that loads it with [pd.read_csv / pd.read_excel] and shows df.shape, df.head(), df.info() and the unique values of [COLUMN]. For .xlsx, first print pd.ExcelFile(path).sheet_names and load the sheet [SHEET] with sheet_name='[SHEET]' (read_excel reads only the first sheet). Add the markdown explanation cell.
+
+------------------------------------------------------------------
+1. DESCRIBE / PLOT
+------------------------------------------------------------------
+Question: "[PASTE]". Columns: [NUMERIC_COL], [GROUP_COL] (labels: [A, B, ...]). Give mean, median, std (n-1) and count of [NUMERIC_COL] by [GROUP_COL], and a histogram over the full range [+ box plot by group]. Use rates, not counts, if the question compares groups.
+Rates table (two categorical columns [ROW_COL], [GROUP_COL]): tt = df.groupby(['[ROW_COL]', '[GROUP_COL]']).size().unstack(), then tt / tt.sum() (each count divided by its group total). Answer with the conditional probability, e.g. "P([outcome] | [group]) = ...", never with raw counts.
+Markdown explanation + 2-3 sentence answer for the paper.
+
+------------------------------------------------------------------
+2. CI FOR A MEAN
+------------------------------------------------------------------
+Question: "[PASTE]". Build a [95]% confidence interval for the mean of [COLUMN] [for rows where GROUP_COL == 'LABEL'] with smw.DescrStatsW(...).tconfint_mean. dropna on that column only. If the question gives the population sigma: CI = xbar +/- z* times sigma/sqrt(n) by formula, z* = ss.norm.ppf(1 - alpha/2) (zconfint_mean uses s, never a given sigma). Print n, mean, s, SE, the interval, and the CLT condition (n >= 30, otherwise histogram + QQ plot). Answer sentence: "We are 95% confident that the real, population, mean ... is between ... and ...".
+
+------------------------------------------------------------------
+3. CI FOR A PROPORTION
+------------------------------------------------------------------
+Question: "[PASTE]". Success = [COLUMN == VALUE]. Build a [95]% CI for the proportion with smp.proportion_confint(method='normal') [for each level of GROUP_COL]. Print x, n, phat, the success-failure check with phat (n*phat >= 10 and n*(1-phat) >= 10; the course sometimes uses 15, both accepted) and the interval. Answer sentence: "We are 95% confident that the real, population, proportion of ... is between ... and ...".
+
+------------------------------------------------------------------
+4. ONE-SAMPLE TEST (mean or proportion)
+------------------------------------------------------------------
+Question: "[PASTE]". Parameter: [mean of COLUMN / proportion of COLUMN == VALUE]. Claimed value: [mu0 or p0]. Ha: [!= / > / <]. Alpha = [0.05].
+Mean: smw.DescrStatsW(x).ttest_mean(value=mu0, alternative='two-sided'/'larger'/'smaller'). If sigma is given ([SIGMA]): z = (xbar - mu0)/(sigma/sqrt(n)) by formula, p-value from ss.norm.cdf (ztest_mean uses s, never a given sigma).
+Proportion: z with SE using p0, or smp.proportions_ztest(..., value=p0, prop_var=p0); condition n*p0 >= 10 and n*(1-p0) >= 10 (the course sometimes uses 15, both accepted).
+Print H0/Ha in words, conditions, statistic, p-value, decision by if/else, one business sentence. Never "accept".
+
+------------------------------------------------------------------
+5. PAIRED (same units measured twice)
+------------------------------------------------------------------
+Question: "[PASTE]". The pairs are [BEFORE_COL] and [AFTER_COL] on the same [units]. Create diff = [BEFORE_COL] - [AFTER_COL], then smw.DescrStatsW(diff).ttest_mean(value=0, alternative=[...]) and tconfint_mean. Print H0/Ha in words (say what a positive diff means), mean and s of diff, number of pairs, t, df, p-value, CI, decision, business sentence.
+If the test is one-sided: decide only with the p-value; the 95% CI is just an estimate (it can contain 0 even when H0 is rejected; only a 90% CI matches a one-sided test at 5%).
+
+------------------------------------------------------------------
+6. TWO INDEPENDENT MEANS (Welch)
+------------------------------------------------------------------
+Question: "[PASTE]". Outcome [NUMERIC_COL]; groups [GROUP_COL] = '[A]' vs '[B]'. Ha: mu_A [!= / > / <] mu_B. First the group summary (mean, std, count) and box plot. Then smw.CompareMeans(smw.DescrStatsW(a), smw.DescrStatsW(b)).ttest_ind(alternative=..., usevar='unequal', value=0) and tconfint_diff(alpha=alpha, usevar='unequal') for mean_A - mean_B. Print conditions, t, df, p, CI, decision, business sentence.
+If the test is one-sided: decide only with the p-value; the 95% CI is just an estimate (it can contain 0 even when H0 is rejected; only a 90% CI matches a one-sided test at 5%).
+
+------------------------------------------------------------------
+7. TWO PROPORTIONS (two-proportion z-test)
+------------------------------------------------------------------
+Question: "[PASTE]". Success = [COLUMN == VALUE]; groups [GROUP_COL] = '[A]' vs '[B]'. Ha: p_A [!= / > / <] p_B. Show successes and n per group, check >= 10 successes and >= 10 failures in each group (the course sometimes uses 15, both accepted), run smp.proportions_ztest(count=[xA, xB], nobs=[nA, nB], alternative=...) (pooled), and a 95% CI of p_A - p_B with the unpooled SE. Print H0/Ha, phat_A, phat_B, z, p, CI, decision, business sentence.
+If the test is one-sided: decide only with the p-value; the 95% CI is just an estimate (it can contain 0 even when H0 is rejected; only a 90% CI matches a one-sided test at 5%).
+
+------------------------------------------------------------------
+8. ONE-WAY ANOVA + TUKEY
+------------------------------------------------------------------
+Question: "[PASTE]". Outcome [NUMERIC_COL]; groups [GROUP_COL] ([k] levels). Cell 1: group mean/std/count, histogram + QQ plot per group, box plot by group; comment on normality and similar spread. Cell 2: ols('[NUMERIC_COL] ~ C([GROUP_COL])', data=df).fit() and sm.stats.anova_lm; print H0/Ha, F, df, p, decision. If H0 is rejected: pairwise_tukeyhsd and explain each row (meandiff = mean(group2) - mean(group1); reject=True means the CI excludes 0). Business sentence: which groups differ and in which direction.
+(If column names have spaces or symbols, rename them first: df = df.rename(columns={'Old name ($)': 'new_name'}).)
+
+------------------------------------------------------------------
+9. EXPLAIN THIS OUTPUT FOR THE PAPER
+------------------------------------------------------------------
+Here is the output of my last cell: [PASTE OUTPUT]. The question was: "[PASTE]". Write the answer for the paper in 3-5 sentences, using only these printed numbers (same rounding): H0/Ha in words, statistic and p-value, "reject H0" or "fail to reject H0" at alpha = [0.05], what it means for the business, and one limitation (conditions, sample size, association not causation). No new code.
+
+------------------------------------------------------------------
+10. FIX AN ERROR
+------------------------------------------------------------------
+This cell gave the error below. Fix it keeping the same course technique and calls; show the full corrected cell and one markdown line saying what you changed.
+[PASTE CELL]
+[PASTE ERROR]
+
+------------------------------------------------------------------
+11. PROBABILITY / CRITICAL VALUE
+------------------------------------------------------------------
+Question: "[PASTE]". X ~ [binomial(n, p) / Poisson(lambda) / normal(mu, sigma) / t(df) / F(df1, df2) / uniform(a, b) / exponential(lambda) / hypergeometric / chi2(df)]. Find [P(X = k) / P(X <= x) / P(X > x) / the value with area q to its left]. Use ss.[binom/poisson/norm/t/f/uniform/expon/hypergeom/chi2].[pmf/cdf/sf/ppf]. scipy parameters: ss.binom(n, p); ss.poisson(mu=lambda); ss.norm(loc=mu, scale=sigma); ss.uniform(loc=a, scale=b-a); ss.expon(scale=1/lambda); ss.hypergeom(M=population size, n=successes in the population, N=sample size), k = successes in the sample (names differ from the book); ss.chi2(df). cdf = left tail; sf = 1 - cdf = right tail. Critical values: norm/t: ppf(1 - alpha/2) for a two-sided critical value (ppf(1 - alpha) one-sided); F and chi2 tests are right-tailed: ppf(1 - alpha), p-value = sf(stat). Say which tail you use and why (for discrete X: P(X >= k) = sf(k - 1)). Print the result with round(..., 4). Markdown explanation + one answer sentence.
+
+------------------------------------------------------------------
+12. SAMPLE SIZE
+------------------------------------------------------------------
+Question: "[PASTE]". Target margin of error ME = [VALUE], confidence [95]%. zStar = ss.norm.ppf(1 - alpha/2). Mean: n = zStar**2 * sigma**2 / ME**2 with sigma = [VALUE]. Proportion: n = zStar**2 * p*(1-p) / ME**2, with p = 0.5 (so p*(1-p) = 0.25) if no estimate is given. Round UP with np.ceil. Print zStar, the raw n and the rounded n. Answer sentence: "We need at least [n] [units] to estimate [the mean / the proportion] within +/-[ME] with [95]% confidence."
+
+------------------------------------------------------------------
+13. WHICH VARIABLES ARE ASSOCIATED WITH [OUTCOME]?
+------------------------------------------------------------------
+Question: "[PASTE]". Outcome [OUTCOME_COL] ([yes/no: success = OUTCOME_COL == VALUE] or [numeric]). Candidate variables: [VAR1], [VAR2], [VAR3] (types from df.info()). One short cell per variable, course methods only, alpha = [0.05]:
+- binary variable (2 groups) and yes/no outcome: proportion per group + two-proportion z-test (smp.proportions_ztest, pooled) + 95% CI of p_A - p_B (unpooled SE).
+- variable with 3+ levels and yes/no outcome: proportion per level with a 95% CI each (smp.proportion_confint, method='normal'), as in the 2025 mock (survival by class).
+- numeric variable and yes/no outcome: compare the mean of the variable between the two outcome groups with the Welch t-test (usevar='unequal') + CI of the difference.
+- numeric outcome: 2 groups -> Welch t-test + CI; 3+ groups -> one-way ANOVA (assumption plots, anova_lm) and Tukey if H0 is rejected.
+Check the conditions of each method. Then print one evidence table: variable | method | group rates or means | statistic | p-value | decision (reject H0 / fail to reject H0). Answer for the paper: list the variables that are associated with [OUTCOME] and in which direction, using only the printed numbers; say "associated with", never "causes" (observational data); mention that several tests raise the risk of a Type I error. No chi-square unless the question explicitly asks whether two categorical variables are associated.
