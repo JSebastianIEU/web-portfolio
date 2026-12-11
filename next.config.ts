@@ -13,8 +13,17 @@ const nextConfig: NextConfig = {
       // Presentaciones de tutoría (public/tutoring/session2, session3): HTML estático con rutas absolutas.
       { source: "/tutoring/session2", destination: "/tutoring/session2/index.html" },
       { source: "/tutoring/session3", destination: "/tutoring/session3/index.html" },
+      // Hub de estudio SDA (public/tutoring/sda): enlace oculto, noindex (cabecera abajo).
+      { source: "/tutoring/sda", destination: "/tutoring/sda/index.html" },
       // Propuesta animada para clubes de Lima (public/propuestas): HTML estático, noindex.
       { source: "/propuestas/clubes-lima", destination: "/propuestas/clubes-lima.html" },
+    ];
+  },
+  // El hub SDA incluye PDFs y notebooks: noindex también para lo que no es HTML.
+  async headers() {
+    return [
+      { source: "/tutoring/sda", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/tutoring/sda/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
 };

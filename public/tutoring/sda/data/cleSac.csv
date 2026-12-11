@@ -1,0 +1,40 @@
+Census_year,State_FIPS_code,Metropolitan_area_Detailed,Age,Sex,Race_General,Marital_status,Total_personal_income
+2000,California,Sacramento_ CA,44,Male,Two major races,Married_ spouse present,16000.0
+2000,California,Sacramento_ CA,27,Female,White,Married_ spouse present,16000.0
+2000,Ohio,Cleveland_ OH,30,Male,White,Married_ spouse present,35200.0
+2000,Ohio,Cleveland_ OH,51,Male,White,Married_ spouse present,36100.0
+2000,Ohio,Cleveland_ OH,45,Male,White,Married_ spouse present,51910.0
+2000,Ohio,Cleveland_ OH,26,Male,Black/Negro,Married_ spouse present,18200.0
+2000,Ohio,Cleveland_ OH,31,Female,White,Married_ spouse present,24600.0
+2000,California,Sacramento_ CA,52,Male,White,Married_ spouse present,70000.0
+2000,California,Sacramento_ CA,46,Male,Black/Negro,Married_ spouse present,40000.0
+2000,California,Sacramento_ CA,59,Male,White,Divorced,54000.0
+2000,Ohio,Cleveland_ OH,22,Male,White,Never married/single (N/A),3200.0
+2000,California,Sacramento_ CA,23,Male,Other Asian or Pacific Islander,Never married/single (N/A),6700.0
+2000,Ohio,Cleveland_ OH,52,Female,White,Married_ spouse present,30000.0
+2000,Ohio,Cleveland_ OH,47,Male,White,Married_ spouse present,33600.0
+2000,Ohio,Cleveland_ OH,32,Female,White,Married_ spouse present,27600.0
+2000,California,Sacramento_ CA,30,Male,Two major races,Married_ spouse present,20000.0
+2000,Ohio,Cleveland_ OH,62,Female,White,Divorced,9000.0
+2000,California,Sacramento_ CA,47,Female,White,Married_ spouse present,13400.0
+2000,Ohio,Cleveland_ OH,40,Female,White,Married_ spouse present,13130.0
+2000,Ohio,Cleveland_ OH,62,Female,White,Married_ spouse present,2300.0
+2000,California,Sacramento_ CA,35,Male,White,Married_ spouse present,15000.0
+2000,Ohio,Cleveland_ OH,62,Male,White,Widowed,420.0
+2000,Ohio,Cleveland_ OH,42,Male,White,Married_ spouse present,96030.0
+2000,California,Sacramento_ CA,50,Female,White,Married_ spouse present,34000.0
+2000,California,Sacramento_ CA,65,Male,White,Married_ spouse present,44800.0
+2000,Ohio,Cleveland_ OH,67,Female,White,Widowed,9200.0
+2000,California,Sacramento_ CA,77,Male,White,Married_ spouse present,55000.0
+2000,California,Sacramento_ CA,79,Female,White,Widowed,16000.0
+2000,Ohio,Cleveland_ OH,24,Female,Black/Negro,Never married/single (N/A),2600.0
+2000,California,Sacramento_ CA,31,Male,White,Never married/single (N/A),25000.0
+2000,California,Sacramento_ CA,38,Female,Other Asian or Pacific Islander,Never married/single (N/A),30000.0
+2000,Ohio,Cleveland_ OH,51,Female,White,Married_ spouse absent,9600.0
+2000,Ohio,Cleveland_ OH,47,Female,White,Married_ spouse present,25350.0
+2000,California,Sacramento_ CA,33,Male,Black/Negro,Never married/single (N/A),16100.0
+2000,California,Sacramento_ CA,36,Male,White,Married_ spouse present,10900.0
+2000,California,Sacramento_ CA,66,Male,White,Married_ spouse present,9300.0
+2000,California,Sacramento_ CA,30,Male,White,Married_ spouse present,62000.0
+2000,Ohio,Cleveland_ OH,41,Male,Black/Negro,Never married/single (N/A),5600.0
+2000,Ohio,Cleveland_ OH,41,Male,White,Never married/single (N/A),18000.0
